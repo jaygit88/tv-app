@@ -1,0 +1,76 @@
+# TV Guide for Google TV
+
+A channel guide for the Google TV Streamer (and other Android TV / Google TV boxes) that shows
+UK Freeview listings in a grid. Pick a programme and it opens that channel live in the right
+app: BBC iPlayer, ITVX, Channel 4 or Freely.
+
+## How it works
+
+- **Listings** come from the feed behind [freeview.co.uk's TV guide](https://www.freeview.co.uk/tv-guide):
+  today and tomorrow for your region, cached for 6 hours. Pick your region in Settings.
+- **Which app plays which channel** is set in [`app/src/main/assets/catalog.json`](app/src/main/assets/catalog.json):
+
+  | Channels | App |
+  |---|---|
+  | BBC One, Two, Three, Four, CBBC, CBeebies, BBC News, Parliament, Scotland, ALBA | BBC iPlayer |
+  | ITV1, ITV2, ITV3, ITV4, ITVBe | ITVX |
+  | Channel 4, E4, E4 Extra, More4, Film4, 4seven | Channel 4 |
+  | Everything (and the fallback for the above) | Freely |
+
+- **Opening a channel**: for each channel the app tries, in order:
+  1. a live-channel link (e.g. `https://www.bbc.co.uk/iplayer/live/bbcone`) sent straight to the app;
+  2. the channel from the TV's shared channel database, if an app has published it there
+     (the app asks for the "TV listings" permission on first start to read it);
+  3. otherwise it just opens the app.
+
+  Hold **OK** on a channel to choose a different app for it (remembered) or to hide it.
+
+## Install on the Google TV Streamer
+
+1. Get the APK: open the **Actions** tab of this repository, pick the latest successful
+   **Build APK** run, and download the `tv-guide-apk` artifact (a zip containing the APK).
+   Or build it yourself: `./gradlew assembleRelease` with the Android SDK installed
+   (Android Studio does this), output in `app/build/outputs/apk/release/`.
+2. On the Streamer: Settings → System → About → click **Android TV OS build** 7 times to
+   enable developer options, then allow installing unknown apps for the app you'll use.
+3. Install it, either:
+   - with the **Downloader** app (from the Play Store): upload the APK somewhere you can reach
+     by URL, or
+   - with `adb` from a computer on the same Wi-Fi: enable **Network debugging** in Developer
+     options, then `adb connect <streamer-ip>` and `adb install app-release.apk`.
+4. Open **TV Guide** from the Apps row. Tip: put it in your favourites row.
+
+## Remote control
+
+| Button | Action |
+|---|---|
+| D-pad | Move around the guide (left/right moves through time) |
+| OK | Watch the channel live |
+| Hold OK / Menu | Choose the app for this channel, or hide it |
+| Channel up/down | Page through channels |
+| Fast-forward / rewind | Jump 2 hours |
+| Up from the top row | Settings |
+
+## Things still to check on a real device
+
+These were written without access to a Streamer, so they need trying out. Settings →
+**Check my apps and test channel links** shows what the app found and lets you try each link.
+
+- **Package names.** Apps are found by package name, or failing that by their name on the home
+  screen ("iPlayer", "ITV…", "Channel 4", "Freely"). The diagnostics screen lists every
+  installed app with its package name.
+- **Live links.** TV apps often ignore web links. If a channel only opens the app's home
+  screen, the link in `catalog.json` needs changing; the app's accepted links can be listed
+  with `adb shell dumpsys package <package.name>` (look under "Activity Resolver Table").
+  ITVX (`?channel=itv`…) and Channel 4's E4 Extra and 4seven codes are best guesses.
+- **Freely** links aren't known yet, so Freely currently opens on its home screen.
+
+## Project layout
+
+- `FreeviewParser.kt` / `GuideRepository.kt`: download and parse listings
+- `Catalog.kt` + `assets/catalog.json`: channel → app rules
+- `Launching.kt`: find installed apps, read the TV channel database, open channels
+- `MainActivity.kt` / `GuideAdapter.kt`: the guide grid and remote-control handling
+- `SettingsActivity.kt`, `DiagnosticsActivity.kt`
+
+Listings data belongs to Freeview and the broadcasters; this app is for personal use.

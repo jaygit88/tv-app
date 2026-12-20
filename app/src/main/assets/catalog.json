@@ -1,0 +1,66 @@
+{
+  "_comment": "Which app plays which channel. 'match' is a regular expression tested against the Freeview channel name with any trailing ' HD' removed. Targets are tried in order; the first one whose app is installed wins. 'fallbackProviders' are tried for every channel after its own targets. A target without a 'uri' just opens the app.",
+
+  "providers": [
+    {
+      "id": "iplayer",
+      "label": "BBC iPlayer",
+      "packages": ["bbc.iplayer.android", "uk.co.bbc.iplayer", "com.nvidia.bbciplayer"],
+      "labelPattern": "iplayer"
+    },
+    {
+      "id": "itvx",
+      "label": "ITVX",
+      "packages": ["air.ITVMobilePlayer"],
+      "labelPattern": "^itv"
+    },
+    {
+      "id": "channel4",
+      "label": "Channel 4",
+      "packages": ["com.channel4.ondemand"],
+      "labelPattern": "^(channel 4|all 4|4od)"
+    },
+    {
+      "id": "freely",
+      "label": "Freely",
+      "packages": [],
+      "labelPattern": "^freely"
+    }
+  ],
+
+  "fallbackProviders": ["freely"],
+
+  "channels": [
+    { "match": "^BBC ONE",        "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcone" }] },
+    { "match": "^BBC TWO",        "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbctwo" }] },
+    { "match": "^BBC THREE",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcthree" }] },
+    { "match": "^BBC FOUR",       "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcfour" }] },
+    { "match": "^CBBC$",          "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/cbbc" }] },
+    { "match": "^CBeebies$",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/cbeebies" }] },
+    { "match": "^BBC NEWS$",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcnews" }] },
+    { "match": "^BBC Parliament$","targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcparliament" }] },
+    { "match": "^BBC Scotland$",  "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcscotland" }] },
+    { "match": "^BBC ALBA$",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcalba" }] },
+
+    { "match": "^ITV1$",          "targets": [{ "provider": "itvx", "uri": "https://www.itv.com/watch?channel=itv" }] },
+    { "match": "^ITV2$",          "targets": [{ "provider": "itvx", "uri": "https://www.itv.com/watch?channel=itv2" }] },
+    { "match": "^ITV3$",          "targets": [{ "provider": "itvx", "uri": "https://www.itv.com/watch?channel=itv3" }] },
+    { "match": "^ITV4$",          "targets": [{ "provider": "itvx", "uri": "https://www.itv.com/watch?channel=itv4" }] },
+    { "match": "^ITVBe$",         "targets": [{ "provider": "itvx", "uri": "https://www.itv.com/watch?channel=itvbe" }] },
+
+    { "match": "^Channel 4$",     "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/C4" }] },
+    { "match": "^E4$",            "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/E4" }] },
+    { "match": "^E4 Extra$",      "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/E4X" }] },
+    { "match": "^More ?4$",       "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/M4" }] },
+    { "match": "^Film4$",         "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/F4" }] },
+    { "match": "^4seven$",        "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/4S" }] }
+  ],
+
+  "_hideComment": "Channels whose name matches any of these are never shown (radio, data services, empty placeholders).",
+  "hide": [
+    "^BBC (Radio|R1X|R5L|5SX|6 Music|Asian Net|World Sv|RB )",
+    "^BBC (Berkshire|Three Counties|Surrey|Essex|Radio London)",
+    "^BBC Red Button",
+    "^(Smooth Radio|talkSPORT|Capital|Premier Radio|Heart|RNIB Connect|Classic FM|LBC|Trans World Radio|UK RADIO PORTAL)$"
+  ]
+}

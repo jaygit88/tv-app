@@ -1,0 +1,66 @@
+package uk.tvguide
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class ParsingTest {
+    private fun sample() = javaClass.classLoader!!.getResource("freeview_sample.json").readText()
+    private fun catalog() = Catalog.parse(File("src/main/assets/catalog.json").readText())
+
+    @Test
+    fun parsesFreeviewGuide() {
+        val channels = FreeviewParser.parse(sample())
+        assertEquals("BBC ONE Lon", channels.first().name)
+        val first = channels.first().programmes.first()
+        assertEquals("The Weakest Link", first.title)
+        assertEquals("Series 4: Episode 7", first.subtitle)
+        assertEquals(1736985600000L, first.start) // 2025-01-16T00:00Z
+        assertEquals(45 * 60_000L, first.end - first.start)
+    }
+
+    @Test
+    fun mergeKeepsOrderAndDeduplicates() {
+        val day = FreeviewParser.parse(sample())
+        val merged = FreeviewParser.merge(listOf(day, day))
+        assertEquals(day.map { it.serviceId }, merged.map { it.serviceId })
+        assertEquals(day.first().programmes.size, merged.first().programmes.size)
+    }
+
+    @Test
+    fun catalogMapsChannelsToApps() {
+        val c = catalog()
+        assertEquals(
+            listOf("iplayer", "freely"),
+            c.targetsFor("BBC ONE Lon HD").map { it.providerId },
+        )
+        assertEquals("https://www.channel4.com/now/E4", c.targetsFor("E4").first().uri)
+        // +1 channels aren't streamed by ITVX, so only the fallback applies.
+        assertEquals(listOf("freely"), c.targetsFor("ITV1+1").map { it.providerId })
+        assertNull(c.targetsFor("Channel 5").first().uri)
+        assertTrue(c.isHidden("BBC Radio 1"))
+        assertFalse(c.isHidden("BBC NEWS"))
+    }
+
+    @Test
+    fun matchKeysLineUpAcrossSources() {
+        assertEquals("bbcone", Catalog.matchKey("BBC ONE Lon"))
+        assertEquals("bbcone", Catalog.matchKey("BBC One London HD"))
+        assertEquals("itv1", Catalog.matchKey("ITV1 HD"))
+        assertEquals("itv1plus1", Catalog.matchKey("ITV1+1"))
+        assertEquals("channel4", Catalog.matchKey("Channel 4"))
+    }
+
+    @Test
+    fun guideDropsRadioHdDuplicatesAndEmptyChannels() {
+        val listed = FreeviewParser.parse(sample())
+        val opt = LaunchOption("x", "x", null, android.content.Intent())
+        val guide = GuideBuilder.build(listed, catalog(), hidePlusOne = true, hiddenKeys = setOf("e4"),
+            onlyPlayable = true) { listOf(opt) }
+        val names = guide.map { it.name }
+        assertEquals(listOf("BBC ONE Lon", "BBC TWO", "ITV1", "Channel 4", "Channel 5", "ITV2"), names)
+    }
+}

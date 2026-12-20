@@ -1,0 +1,74 @@
+package uk.tvguide
+
+import android.content.Context
+
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("tvguide", Context.MODE_PRIVATE)
+
+    var regionNid: Int
+        get() = sp.getInt("region", Regions.DEFAULT)
+        set(v) = sp.edit().putInt("region", v).apply()
+
+    var hidePlusOne: Boolean
+        get() = sp.getBoolean("hide_plus_one", false)
+        set(v) = sp.edit().putBoolean("hide_plus_one", v).apply()
+
+    var onlyPlayable: Boolean
+        get() = sp.getBoolean("only_playable", true)
+        set(v) = sp.edit().putBoolean("only_playable", v).apply()
+
+    /** Provider id to try first for every channel, or null for automatic. */
+    var alwaysProvider: String?
+        get() = sp.getString("always_provider", null)
+        set(v) = sp.edit().putString("always_provider", v).apply()
+
+    /** Set by Settings so the guide downloads fresh listings when it next opens. */
+    var forceRefresh: Boolean
+        get() = sp.getBoolean("force_refresh", false)
+        set(v) = sp.edit().putBoolean("force_refresh", v).apply()
+
+    var askedForTvListings: Boolean
+        get() = sp.getBoolean("asked_tv_listings", false)
+        set(v) = sp.edit().putBoolean("asked_tv_listings", v).apply()
+
+    val hiddenChannels: Set<String>
+        get() = sp.getStringSet("hidden", emptySet())!!.toSet()
+
+    fun hideChannel(key: String) = sp.edit().putStringSet("hidden", hiddenChannels + key).apply()
+
+    fun unhideAll() = sp.edit().remove("hidden").apply()
+
+    /** The app (provider id or app label) the user picked for one channel. */
+    fun appFor(channelKey: String): String? = sp.getString("app_$channelKey", null)
+
+    fun setAppFor(channelKey: String, app: String?) =
+        sp.edit().apply { if (app == null) remove("app_$channelKey") else putString("app_$channelKey", app) }.apply()
+}
+
+/** Freeview's regional guides, identified by network id (nid). */
+object Regions {
+    const val DEFAULT = 64257
+
+    val all: List<Pair<Int, String>> = listOf(
+        64257 to "London",
+        64269 to "South East",
+        64265 to "South (A)",
+        64297 to "South (B)",
+        64328 to "South West",
+        64334 to "Channel Islands",
+        64320 to "West",
+        64300 to "East (A)",
+        64304 to "East (B)",
+        64336 to "West Midlands",
+        64342 to "East Midlands",
+        64352 to "Yorkshire & Lincolnshire",
+        64357 to "Yorkshire",
+        64368 to "North East & Cumbria",
+        64376 to "North West",
+        64392 to "Scotland",
+        64416 to "Wales",
+        64424 to "Northern Ireland",
+    )
+
+    fun name(nid: Int) = all.firstOrNull { it.first == nid }?.second ?: "Region $nid"
+}

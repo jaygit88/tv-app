@@ -1,0 +1,28 @@
+package uk.tvguide
+
+/** One programme in the listings. Times are epoch milliseconds. */
+data class Programme(
+    val title: String,
+    val subtitle: String?,
+    val start: Long,
+    val end: Long,
+) {
+    fun isOn(at: Long) = at in start until end
+}
+
+/** A channel as listed by Freeview, in Freeview's own channel order. */
+data class ListedChannel(
+    val serviceId: String,
+    val name: String,
+    val programmes: List<Programme>,
+)
+
+/** A channel ready to show in the guide, with the ways we know to play it. */
+data class GuideChannel(
+    val key: String,
+    val name: String,
+    val programmes: List<Programme>,
+    val options: List<LaunchOption>,
+) {
+    fun programmeAt(at: Long): Programme? = programmes.firstOrNull { it.isOn(at) }
+}
