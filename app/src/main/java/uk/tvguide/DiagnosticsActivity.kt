@@ -91,6 +91,20 @@ class DiagnosticsActivity : Activity() {
             }
         }
 
+        // NOW channels: the link the guide uses (A), and the same on NOW's other web address (B).
+        val nowPkg = apps.providerPackages["now"]
+        for ((name, sid) in listOf("Sky Sports News" to "4049", "Sky Sports Main Event" to "4002", "Sky Atlantic" to "4053")) {
+            for ((letter, host) in listOf("A" to "tv.clients.nowtv.com", "B" to "tv.client.ott.sky.com")) {
+                val uri = "https://$host/watch/playback/live/$sid"
+                val state = when {
+                    nowPkg == null -> "app not found"
+                    apps.linkIntent(nowPkg, uri) != null -> "accepted"
+                    else -> "not accepted"
+                }
+                TvScreens.button(column, "NOW test $letter: $name  ($state)") { tryLink(apps, nowPkg, uri) }
+            }
+        }
+
         TvScreens.heading(column, "TV channel database")
         if (!tifReader.hasPermission) {
             TvScreens.note(column, "Permission to read it was not granted. Allow \"TV listings\" for TV Guide in Android settings → Apps.")

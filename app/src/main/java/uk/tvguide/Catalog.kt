@@ -8,6 +8,8 @@ data class Provider(
     val label: String,
     val packages: List<String>,
     val labelPattern: Regex?,
+    /** For channels listed from Sky's guide: a live link, with {sid} for the channel's Sky id. */
+    val liveLink: String? = null,
 )
 
 /** A channel on NOW, with its id in Sky's guide feed. */
@@ -54,6 +56,7 @@ class Catalog(
                         packages = if (pk == null) emptyList() else (0 until pk.length()).map { pk.getString(it) },
                         labelPattern = p.optString("labelPattern").ifEmpty { null }
                             ?.let { Regex(it, RegexOption.IGNORE_CASE) },
+                        liveLink = p.optString("liveLink").ifEmpty { null },
                     )
                 }
             }

@@ -36,7 +36,8 @@
       "id": "now",
       "label": "NOW",
       "packages": ["com.nowtv.player", "com.bskyb.nowtv.beta"],
-      "labelPattern": "^NOW( TV)?$"
+      "labelPattern": "^NOW( TV)?$",
+      "liveLink": "https://tv.clients.nowtv.com/watch/playback/live/{sid}"
     },
     {
       "id": "hbomax",
@@ -154,7 +155,12 @@
     { "match": "^E4 Extra$",      "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/E4X" }] },
     { "match": "^More ?4$",       "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/M4" }] },
     { "match": "^Film4$",         "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/F4" }] },
-    { "match": "^(Channel 5|5STAR|5USA|5ACTION|5SELECT)$", "targets": [{ "provider": "my5" }] },
+    { "match": "^Channel 5$", "targets": [{ "provider": "my5", "uri": "https://www.channel5.com/channels/5" }] },
+    { "match": "^5 ?STAR$", "targets": [{ "provider": "my5", "uri": "https://www.channel5.com/channels/5star" }] },
+    { "match": "^5 ?USA$", "targets": [{ "provider": "my5", "uri": "https://www.channel5.com/channels/5usa" }] },
+    { "match": "^5 ?ACTION$", "targets": [{ "provider": "my5", "uri": "https://www.channel5.com/channels/5action" }] },
+    { "match": "^5 ?SELECT$", "targets": [{ "provider": "my5", "uri": "https://www.channel5.com/channels/5select" }] },
+    { "match": "^5 ?DRAMA$", "targets": [{ "provider": "my5", "uri": "https://www.channel5.com/channels/5drama" }] },
     { "match": "^U&",             "targets": [{ "provider": "u" }] },
     { "match": "^4seven$",        "targets": [{ "provider": "channel4", "uri": "https://www.channel4.com/now/4S" }] }
   ],
