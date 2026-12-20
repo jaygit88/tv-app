@@ -69,11 +69,21 @@ Setup this needs, once, in the repository's **Settings → Secrets and variables
 | Button | Action |
 |---|---|
 | D-pad | Move around the guide (left/right moves through time) |
-| OK | Watch the channel live |
-| Hold OK / Menu | Choose the app for this channel, or hide it |
+| OK | Watch the channel live, or a finished programme on catch-up |
+| Hold OK / Menu | Choose the app, add to / reorder favourites, watch from the start, or hide the channel |
+| Left past now | Scroll back through today's earlier programmes (greyed out if not on catch-up) |
 | Channel up/down | Page through channels |
 | Fast-forward / rewind | Jump 2 hours |
 | Up from the top row | Settings |
+
+## Favourites, catch-up and the home screen row
+
+- **Favourites** (★) sit at the top of the guide, in the order you set with *Move up in favourites*.
+- **Catch-up** uses the on-demand links Freeview publishes for each programme (mostly BBC, ITV
+  and Channel 4). The hero shows *CATCH UP* when one is available.
+- **"On now" row**: the app adds a row to the TV's home screen showing what's on now on your
+  favourites (or the first channels). Google TV doesn't always show rows from other apps; if it
+  doesn't appear, look under *Customise channels* on the home screen. Turn it off in Settings.
 
 ## Things still to check on a real device
 

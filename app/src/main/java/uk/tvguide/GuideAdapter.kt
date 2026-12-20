@@ -41,7 +41,7 @@ class GuideAdapter(private val host: MainActivity) : RecyclerView.Adapter<GuideA
 
     override fun onBindViewHolder(h: RowHolder, position: Int) {
         val ch = channels[position]
-        h.name.text = ch.name
+        h.name.text = if (ch.favourite) "★ ${ch.name}" else ch.name
         h.app.text = ch.options.firstOrNull()?.appLabel ?: "No app"
         h.timeline.removeAllViews()
         h.cells.clear()
@@ -87,7 +87,12 @@ class GuideAdapter(private val host: MainActivity) : RecyclerView.Adapter<GuideA
             fill.layoutParams = fill.layoutParams.apply { this.width = (w * fraction).toInt() }
         }
         cell.layoutParams = FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT).apply { leftMargin = left }
-        cell.setOnClickListener { host.onCellClick(row) }
+        // Finished programmes you can't get on demand are greyed out.
+        if (p != null && p.end <= now && !p.onDemandAt(now)) {
+            cell.findViewById<View>(R.id.cellTitle).alpha = 0.45f
+            cell.findViewById<View>(R.id.cellTime).alpha = 0.45f
+        }
+        cell.setOnClickListener { host.onCellClick(row, p) }
         cell.setOnLongClickListener { host.showOptions(row); true }
         cell.setOnFocusChangeListener { v, has ->
             // The focused tile lifts slightly, as on the Google TV home screen.

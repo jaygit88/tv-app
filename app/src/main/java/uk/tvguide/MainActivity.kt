@@ -26,7 +26,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
 
@@ -51,9 +50,7 @@ class MainActivity : Activity() {
     private val scope = MainScope()
     private val ticker = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
-    private lateinit var catalog: Catalog
-    private lateinit var repo: GuideRepository
-    private lateinit var sky: SkyListings
+    private lateinit var loader: GuideLoader
     private var launcher: ChannelLauncher? = null
     private val adapter = GuideAdapter(this)
     private var loadJob: Job? = null
@@ -63,6 +60,8 @@ class MainActivity : Activity() {
     private var focusTime = 0L
     private var focusRow = 0
     private var focusKey: String? = null
+    /** A channel to start as soon as the guide has loaded (from the home-screen row). */
+    private var pendingWatch: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,9 +85,8 @@ class MainActivity : Activity() {
         optionsScrim.setOnClickListener { hideOptions() }
 
         prefs = Prefs(this)
-        repo = GuideRepository(this)
-        sky = SkyListings(this)
-        catalog = Catalog.parse(assets.open("catalog.json").bufferedReader().use { it.readText() })
+        loader = GuideLoader(this)
+        pendingWatch = intent.getStringExtra(EXTRA_WATCH)
 
         guideList.layoutManager = LinearLayoutManager(this)
         guideList.adapter = adapter
@@ -113,6 +111,26 @@ class MainActivity : Activity() {
             prefs.askedForTvListings = true
             requestPermissions(arrayOf(TifChannels.PERMISSION), REQ_TV_LISTINGS)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_WATCH)?.let { key ->
+            pendingWatch = key
+            if (channels.isNotEmpty()) watchPending()
+        }
+    }
+
+    /** Starts the channel picked on the home-screen row. */
+    private fun watchPending() {
+        val key = pendingWatch ?: return
+        pendingWatch = null
+        val row = channels.indexOfFirst { it.key == key }
+        if (row < 0) return
+        focusKey = key
+        focusRow = row
+        onCellClick(row, null)
     }
 
     override fun onResume() {
@@ -142,24 +160,31 @@ class MainActivity : Activity() {
         loadJob?.cancel()
         loadJob = scope.launch {
             try {
-                val subscriptions = catalog.nowGroups.filter { it.id in prefs.nowGroups }
-                val listed = repo.load(prefs.regionNid, force) + sky.load(subscriptions, force)
-                val built = withContext(Dispatchers.Default) {
-                    val apps = AppFinder(this@MainActivity, catalog)
-                    val tif = TifChannels(this@MainActivity).load()
-                    val l = ChannelLauncher(this@MainActivity, catalog, apps, tif, prefs)
-                    launcher = l
-                    GuideBuilder.build(
-                        listed, catalog, prefs.hidePlusOne, prefs.hiddenChannels, prefs.onlyPlayable, l::optionsFor,
-                    )
-                }
+                val (built, l) = loader.load(force)
+                launcher = l
                 setChannels(built)
+                watchPending()
+                updateHomeRow(built)
             } catch (e: GuideRepository.NoListings) {
                 if (channels.isEmpty()) {
                     showStatus("Couldn't download the TV listings from Freeview.\nCheck the internet connection, then open the guide again.\n\n(${e.cause?.message})")
                 }
             }
         }
+    }
+
+    private fun updateHomeRow(list: List<GuideChannel>) {
+        val app = applicationContext
+        scope.launch(Dispatchers.IO) {
+            HomeRow.update(app, list)
+            if (prefs.homeRow) HomeRow.schedule(app)
+        }
+    }
+
+    /** How far back the guide goes: as far as the listings reach, up to a day. */
+    private fun earliestStart(now: Long = System.currentTimeMillis()): Long {
+        val first = channels.minOfOrNull { ch -> ch.programmes.firstOrNull()?.start ?: Long.MAX_VALUE } ?: now
+        return Times.floorHalfHour(max(min(first, now), now - Times.HOUR * 24))
     }
 
     private fun showStatus(text: String) {
@@ -182,9 +207,9 @@ class MainActivity : Activity() {
         }
         status.visibility = View.GONE
         val now = System.currentTimeMillis()
-        val minStart = Times.floorHalfHour(now)
+        val minStart = earliestStart(now)
         if (winStart < minStart) winStart = minStart
-        if (focusTime < now) focusTime = now
+        if (focusTime < minStart) focusTime = now
         focusRow = list.indexOfFirst { it.key == focusKey }.takeIf { it >= 0 } ?: min(focusRow, list.size - 1)
         guideList.doOnLayout {
             render()
@@ -266,17 +291,24 @@ class MainActivity : Activity() {
         focusKey = ch.key
         val now = System.currentTimeMillis()
         val first = ch.options.firstOrNull()
-        val sb = android.text.SpannableStringBuilder(ch.name)
+        val sb = android.text.SpannableStringBuilder(if (ch.favourite) "★ ${ch.name}" else ch.name)
         sb.setSpan(android.text.style.ForegroundColorSpan(getColor(R.color.accent)), 0, sb.length, 0)
         sb.append("   ·   ").append(if (first == null) "No app on this TV plays it" else "Plays in ${first.appLabel}")
         infoChannel.text = sb
         infoTitle.text = p?.title ?: "No listings"
-        liveTag.visibility = if (p != null && p.isOn(now)) View.VISIBLE else View.GONE
+        val catchUp = p != null && p.end <= now && p.onDemandAt(now)
+        liveTag.text = if (catchUp) "CATCH UP" else "LIVE"
+        liveTag.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            getColor(if (catchUp) R.color.accent else R.color.now_line)
+        )
+        liveTag.visibility = if (p != null && (p.isOn(now) || catchUp)) View.VISIBLE else View.GONE
         infoTime.text = if (p == null) "" else listOfNotNull(Times.range(p.start, p.end), Times.status(p, now), p.subtitle)
             .joinToString("   ·   ")
         infoDesc.text = p?.description.orEmpty()
         infoDesc.visibility = if (p?.description.isNullOrEmpty()) View.GONE else View.VISIBLE
-        okHint.text = when (first?.kind) {
+        okHint.text = if (p != null && p.end <= now) {
+            if (catchUp) "Watch on demand" else "Not on catch-up"
+        } else when (first?.kind) {
             LaunchOption.Kind.LINK, LaunchOption.Kind.LIST -> "Watch live"
             LaunchOption.Kind.APP -> "Open ${first.appLabel}"
             null -> "No app"
@@ -291,9 +323,14 @@ class MainActivity : Activity() {
         heroImage.tag = url
     }
 
-    fun onCellClick(row: Int) {
+    fun onCellClick(row: Int, p: Programme?) {
         val ch = channels.getOrNull(row) ?: return
         val l = launcher ?: return
+        val now = System.currentTimeMillis()
+        if (p != null && p.end <= now) {
+            watchCatchUp(ch, p, l, now)
+            return
+        }
         if (ch.options.isEmpty()) {
             Toast.makeText(this, "None of the apps on this TV can play ${ch.name}", Toast.LENGTH_LONG).show()
             return
@@ -303,12 +340,27 @@ class MainActivity : Activity() {
         else Toast.makeText(this, "Opening ${ch.name} in ${used.appLabel}", Toast.LENGTH_SHORT).show()
     }
 
+    /** Opens a programme that has already been on, in the app that has it on demand. */
+    private fun watchCatchUp(ch: GuideChannel, p: Programme, l: ChannelLauncher, now: Long) {
+        val found = l.catchUp(ch, p, now)
+        if (found == null) {
+            Toast.makeText(this, "${p.title} isn't available on catch-up", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            startActivity(found.first)
+            Toast.makeText(this, "Opening ${p.title} in ${found.second}", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Couldn't open ${p.title} in ${found.second}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** The "hold OK" panel: which app to watch in, remember the choice, or hide the channel. */
     fun showOptions(row: Int) {
         val ch = channels.getOrNull(row) ?: return
         val l = launcher ?: return
         val now = System.currentTimeMillis()
-        val p = ch.programmeAt(maxOf(now, focusTime)) ?: ch.programmeAt(now)
+        val p = ch.programmeAt(focusTime) ?: ch.programmeAt(now)
         val d = resources.displayMetrics.density
         val inflater = LayoutInflater.from(this)
         optionsPanel.removeAllViews()
@@ -324,7 +376,7 @@ class MainActivity : Activity() {
                 optionsPanel.addView(this)
             }
 
-        text(ch.name, 10f, R.color.accent, medium = true)
+        text(if (ch.favourite) "★ ${ch.name}" else ch.name, 10f, R.color.accent, medium = true)
         text(p?.title ?: "No listings", 20f, R.color.text, medium = true, top = 4)
         if (p != null) text("${Times.range(p.start, p.end)}   ·   ${Times.status(p, now)}", 10f, R.color.text_dim, top = 3)
         text("WATCH IN", 8.5f, R.color.text_dim, medium = true, top = 22).letterSpacing = 0.1f
@@ -371,6 +423,19 @@ class MainActivity : Activity() {
             focusables += this
         }
 
+        if (p != null && p.isOn(now) && l.catchUp(ch, p, now) != null) {
+            action("Watch from the start") { hideOptions(); watchCatchUp(ch, p, l, now) }
+        }
+        val favs = prefs.favourites
+        if (ch.key in favs) {
+            if (favs.indexOf(ch.key) > 0) {
+                action("Move up in favourites") { prefs.moveFavouriteUp(ch.key); hideOptions(); reload() }
+            }
+            action("Remove from favourites") { prefs.removeFavourite(ch.key); hideOptions(); reload() }
+        } else {
+            action("Add to favourites") { prefs.addFavourite(ch.key); hideOptions(); reload() }
+        }
+
         val chosen = prefs.appFor(ch.key)
         val first = ch.options.firstOrNull()
         if (chosen != null) {
@@ -412,7 +477,7 @@ class MainActivity : Activity() {
     fun onCellKey(row: Int, p: Programme?, code: Int): Boolean {
         val ch = channels.getOrNull(row) ?: return false
         val winEnd = winStart + WINDOW
-        val minStart = Times.floorHalfHour(System.currentTimeMillis())
+        val minStart = earliestStart()
         when (code) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 // A long programme running off the right edge: scroll on through it first.
@@ -467,20 +532,22 @@ class MainActivity : Activity() {
     }
 
     private fun shiftWindow(row: Int, by: Long) {
-        val minStart = Times.floorHalfHour(System.currentTimeMillis())
-        winStart = max(minStart, winStart + by)
-        focusTime = max(System.currentTimeMillis(), winStart)
+        val now = System.currentTimeMillis()
+        winStart = max(earliestStart(now), winStart + by)
+        // Land on what's on now when it's in view, otherwise the start of the window.
+        focusTime = if (now in winStart until winStart + WINDOW) now else winStart
         render()
         focusCell(row, focusTime)
     }
 
-    private companion object {
-        const val REQ_TV_LISTINGS = 1
-        const val WINDOW = 2 * Times.HOUR
+    companion object {
+        const val EXTRA_WATCH = "uk.tvguide.extra.WATCH"
+        private const val REQ_TV_LISTINGS = 1
+        private const val WINDOW = 2 * Times.HOUR
         /** Don't leave the next programme as a thin sliver at the edge. */
-        const val SLIVER = 10 * Times.MINUTE
-        const val PAGE = 8
-        val GUIDE_KEYS = setOf(
+        private const val SLIVER = 10 * Times.MINUTE
+        private const val PAGE = 8
+        private val GUIDE_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN,
             KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,

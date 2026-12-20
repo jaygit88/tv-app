@@ -21,6 +21,8 @@ class ParsingTest {
         assertEquals(1736985600000L, first.start) // 2025-01-16T00:00Z
         assertEquals(45 * 60_000L, first.end - first.start)
         assertTrue(first.imageUrl!!.startsWith("https://img.freeviewplay.tv/"))
+        assertTrue(first.watchUrl!!.contains("deeplink=tv/playback/urn:bbc:iplayer:episode:m0026ywm"))
+        assertTrue(first.onDemandAt(first.watchFrom!!) && !first.onDemandAt(first.watchUntil!!))
     }
 
     @Test
@@ -63,6 +65,11 @@ class ParsingTest {
             onlyPlayable = true) { listOf(opt) }
         val names = guide.map { it.name }
         assertEquals(listOf("BBC ONE Lon", "BBC TWO", "ITV1", "Channel 4", "Channel 5", "ITV2"), names)
+
+        val withFavs = GuideBuilder.build(listed, catalog(), hidePlusOne = true, hiddenKeys = emptySet(),
+            onlyPlayable = true, favourites = listOf("itv2", "channel4")) { listOf(opt) }
+        assertEquals(listOf("ITV2", "Channel 4", "BBC ONE Lon"), withFavs.take(3).map { it.name })
+        assertTrue(withFavs[0].favourite && !withFavs[2].favourite)
     }
 }
 

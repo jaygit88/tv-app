@@ -8,8 +8,10 @@ object GuideBuilder {
         hidePlusOne: Boolean,
         hiddenKeys: Set<String>,
         onlyPlayable: Boolean,
+        favourites: List<String> = emptyList(),
         optionsFor: (ListedChannel) -> List<LaunchOption>,
     ): List<GuideChannel> {
+        val favIndex = favourites.withIndex().associate { it.value to it.index }
         val baseNames = listed.map { it.name }.toSet()
         return listed.asSequence()
             .filter { it.programmes.isNotEmpty() }
@@ -19,8 +21,13 @@ object GuideBuilder {
             .filterNot { isHdDuplicate(it.name, baseNames) }
             .distinctBy { Catalog.matchKey(it.name) }
             .filterNot { Catalog.matchKey(it.name) in hiddenKeys }
-            .map { GuideChannel(Catalog.matchKey(it.name), it.name, it.programmes, optionsFor(it)) }
+            .map {
+                val key = Catalog.matchKey(it.name)
+                GuideChannel(key, it.name, it.programmes, optionsFor(it), favourite = key in favIndex)
+            }
             .filterNot { onlyPlayable && it.options.isEmpty() }
+            // Favourites first, in the user's order; the rest keep Freeview's order.
+            .sortedBy { favIndex[it.key] ?: Int.MAX_VALUE }
             .toList()
     }
 

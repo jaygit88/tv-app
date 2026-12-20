@@ -161,6 +161,16 @@ class ChannelLauncher(
         return if (preferred == null) unique else unique.sortedBy { if (it.providerId == preferred || it.appLabel == preferred) 0 else 1 }
     }
 
+    /** An intent that plays [p] on demand in one of the channel's apps, with that app's name. */
+    fun catchUp(ch: GuideChannel, p: Programme, now: Long): Pair<Intent, String>? {
+        if (!p.onDemandAt(now)) return null
+        for (o in ch.options) {
+            val pkg = o.providerId?.let { apps.providerPackages[it] } ?: continue
+            apps.linkIntent(pkg, p.watchUrl!!)?.let { return it to o.appLabel }
+        }
+        return null
+    }
+
     /** Tries each option in turn until one starts. Returns the one that worked. */
     fun launch(options: List<LaunchOption>): LaunchOption? {
         for (o in options) {

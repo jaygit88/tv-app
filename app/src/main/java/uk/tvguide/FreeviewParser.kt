@@ -34,6 +34,8 @@ object FreeviewParser {
                         watchUrl = ev.optJSONObject("on_demand")?.optJSONObject("player_links")
                             ?.optJSONObject("tv")?.optString("program_url")?.ifEmpty { null },
                         imageUrl = ev.optString("image_url").ifEmpty { null }?.let { "$it?w=800" },
+                        watchFrom = ev.optJSONObject("on_demand")?.optString("start_of_availability")?.let { parseTime(it) },
+                        watchUntil = ev.optJSONObject("on_demand")?.optString("end_of_availability")?.let { parseTime(it) },
                     )
                 }
             }

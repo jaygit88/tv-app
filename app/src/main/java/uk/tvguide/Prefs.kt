@@ -36,6 +36,30 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("asked_tv_listings", false)
         set(v) = sp.edit().putBoolean("asked_tv_listings", v).apply()
 
+    /** Favourite channel keys, in the order they're shown. */
+    var favourites: List<String>
+        get() = sp.getString("favourites", "")!!.split(",").filter { it.isNotEmpty() }
+        set(v) = sp.edit().putString("favourites", v.joinToString(",")).apply()
+
+    fun addFavourite(key: String) { if (key !in favourites) favourites = favourites + key }
+
+    fun removeFavourite(key: String) { favourites = favourites - key }
+
+    fun moveFavouriteUp(key: String) {
+        val list = favourites.toMutableList()
+        val i = list.indexOf(key)
+        if (i > 0) { list.removeAt(i); list.add(i - 1, key); favourites = list }
+    }
+
+    /** Whether to keep an "On now" row on the TV's home screen. */
+    var homeRow: Boolean
+        get() = sp.getBoolean("home_row", true)
+        set(v) = sp.edit().putBoolean("home_row", v).apply()
+
+    var homeRowChannelId: Long
+        get() = sp.getLong("home_row_id", -1L)
+        set(v) = sp.edit().putLong("home_row_id", v).apply()
+
     val hiddenChannels: Set<String>
         get() = sp.getStringSet("hidden", emptySet())!!.toSet()
 
