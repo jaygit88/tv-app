@@ -87,6 +87,7 @@ class TifChannels(private val context: Context) {
             TvContract.Channels.COLUMN_PACKAGE_NAME,
             TvContract.Channels.COLUMN_APP_LINK_INTENT_URI,
             TvContract.Channels.COLUMN_BROWSABLE,
+            TvContract.Channels.COLUMN_TYPE,
         )
         try {
             context.contentResolver.query(TvContract.Channels.CONTENT_URI, projection, null, null, null)?.use { c ->
@@ -95,6 +96,8 @@ class TifChannels(private val context: Context) {
                     val name = c.getString(1) ?: continue
                     val pkg = c.getString(2) ?: continue
                     if (pkg == context.packageName) continue
+                    // Home-screen rows (e.g. "Prime Video", "Top-selling movies") aren't TV channels.
+                    if (c.getString(4) == TvContract.Channels.TYPE_PREVIEW) continue
                     val appLink = c.getString(3)
                     val intent = appLink?.takeIf { it.isNotBlank() }?.let {
                         try {

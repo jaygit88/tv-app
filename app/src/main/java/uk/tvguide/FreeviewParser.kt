@@ -31,6 +31,8 @@ object FreeviewParser {
                         subtitle = ev.optString("secondary_title").ifEmpty { null },
                         start = start,
                         end = start + length,
+                        watchUrl = ev.optJSONObject("on_demand")?.optJSONObject("player_links")
+                            ?.optJSONObject("tv")?.optString("program_url")?.ifEmpty { null },
                     )
                 }
             }

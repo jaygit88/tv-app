@@ -6,6 +6,8 @@ data class Programme(
     val subtitle: String?,
     val start: Long,
     val end: Long,
+    /** A link that opens this programme on demand in its app, when the listings give one. */
+    val watchUrl: String? = null,
 ) {
     fun isOn(at: Long) = at in start until end
 }
