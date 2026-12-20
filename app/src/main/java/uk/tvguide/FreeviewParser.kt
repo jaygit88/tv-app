@@ -17,7 +17,8 @@ object FreeviewParser {
         val out = ArrayList<ListedChannel>(programs.length())
         for (i in 0 until programs.length()) {
             val ch = programs.optJSONObject(i) ?: continue
-            val serviceId = ch.optString("service_id").ifEmpty { continue }
+            val serviceId = ch.optString("service_id")
+            if (serviceId.isEmpty()) continue
             val events = ch.optJSONArray("events")
             val progs = ArrayList<Programme>()
             if (events != null) {

@@ -1,6 +1,5 @@
 package uk.tvguide
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -69,10 +68,15 @@ class AppFinder(private val context: Context, catalog: Catalog) {
  * Framework). Readable once the user grants READ_TV_LISTINGS; many apps publish nothing.
  */
 class TifChannels(private val context: Context) {
+    companion object {
+        /** Not in the public SDK constants, but a normal runtime permission users can grant. */
+        const val PERMISSION = "android.permission.READ_TV_LISTINGS"
+    }
+
     data class Entry(val id: Long, val name: String, val packageName: String, val intent: Intent)
 
     val hasPermission: Boolean
-        get() = context.checkSelfPermission(Manifest.permission.READ_TV_LISTINGS) == PackageManager.PERMISSION_GRANTED
+        get() = context.checkSelfPermission(TifChannels.PERMISSION) == PackageManager.PERMISSION_GRANTED
 
     fun load(): List<Entry> {
         if (!hasPermission) return emptyList()

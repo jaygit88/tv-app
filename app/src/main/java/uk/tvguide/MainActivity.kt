@@ -1,6 +1,5 @@
 package uk.tvguide
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -91,10 +90,10 @@ class MainActivity : Activity() {
         winStart = Times.floorHalfHour(focusTime)
 
         if (!prefs.askedForTvListings &&
-            checkSelfPermission(Manifest.permission.READ_TV_LISTINGS) != PackageManager.PERMISSION_GRANTED
+            checkSelfPermission(TifChannels.PERMISSION) != PackageManager.PERMISSION_GRANTED
         ) {
             prefs.askedForTvListings = true
-            requestPermissions(arrayOf(Manifest.permission.READ_TV_LISTINGS), REQ_TV_LISTINGS)
+            requestPermissions(arrayOf(TifChannels.PERMISSION), REQ_TV_LISTINGS)
         }
     }
 
