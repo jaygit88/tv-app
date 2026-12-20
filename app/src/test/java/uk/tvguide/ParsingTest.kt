@@ -43,7 +43,7 @@ class ParsingTest {
         assertEquals("https://www.channel4.com/now/E4", c.targetsFor("E4").first().uri)
         // +1 channels aren't streamed by ITVX, so only the fallback applies.
         assertEquals(listOf("freely"), c.targetsFor("ITV1+1").map { it.providerId })
-        assertNull(c.targetsFor("Channel 5").first().uri)
+        assertEquals("my5", c.targetsFor("Channel 5").first().providerId)
         assertTrue(c.isHidden("BBC Radio 1"))
         assertFalse(c.isHidden("BBC NEWS"))
     }
