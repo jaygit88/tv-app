@@ -33,6 +33,7 @@ object FreeviewParser {
                         end = start + length,
                         watchUrl = ev.optJSONObject("on_demand")?.optJSONObject("player_links")
                             ?.optJSONObject("tv")?.optString("program_url")?.ifEmpty { null },
+                        imageUrl = ev.optString("image_url").ifEmpty { null }?.let { "$it?w=800" },
                     )
                 }
             }

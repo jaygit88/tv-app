@@ -8,6 +8,10 @@ data class Programme(
     val end: Long,
     /** A link that opens this programme on demand in its app, when the listings give one. */
     val watchUrl: String? = null,
+    /** A picture for the programme, when the listings give one. */
+    val imageUrl: String? = null,
+    /** A longer description (Sky's listings have these; Freeview's don't). */
+    val description: String? = null,
 ) {
     fun isOn(at: Long) = at in start until end
 }

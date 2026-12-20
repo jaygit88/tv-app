@@ -26,7 +26,10 @@ object SkyParser {
                 val length = e.optLong("d", -1).takeIf { it > 0 } ?: return@mapNotNull null
                 Programme(
                     title = e.optString("t").ifEmpty { "Unknown" },
-                    subtitle = e.optString("sy").ifEmpty { null },
+                    subtitle = null,
+                    description = e.optString("sy").ifEmpty { null },
+                    imageUrl = e.optString("programmeuuid").ifEmpty { null }
+                        ?.let { "https://images.metadata.sky.com/pd-image/$it/16-9/640" },
                     start = start * 1000,
                     end = (start + length) * 1000,
                 )

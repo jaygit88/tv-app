@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fades the programme picture into the background, from the left and from the bottom. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="0" android:startColor="#FF0F1115" android:centerX="0.3"
+                android:centerColor="#B30F1115" android:endColor="#000F1115" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:angle="90" android:startColor="#FF0F1115" android:centerY="0.35"
+                android:centerColor="#660F1115" android:endColor="#000F1115" />
+        </shape>
+    </item>
+</layer-list>

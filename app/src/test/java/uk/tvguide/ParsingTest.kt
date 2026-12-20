@@ -20,6 +20,7 @@ class ParsingTest {
         assertEquals("Series 4: Episode 7", first.subtitle)
         assertEquals(1736985600000L, first.start) // 2025-01-16T00:00Z
         assertEquals(45 * 60_000L, first.end - first.start)
+        assertTrue(first.imageUrl!!.startsWith("https://img.freeviewplay.tv/"))
     }
 
     @Test
@@ -57,7 +58,7 @@ class ParsingTest {
     @Test
     fun guideDropsRadioHdDuplicatesAndEmptyChannels() {
         val listed = FreeviewParser.parse(sample())
-        val opt = LaunchOption("x", "x", null, android.content.Intent())
+        val opt = LaunchOption(LaunchOption.Kind.APP, "x", "x", null, android.content.Intent())
         val guide = GuideBuilder.build(listed, catalog(), hidePlusOne = true, hiddenKeys = setOf("e4"),
             onlyPlayable = true) { listOf(opt) }
         val names = guide.map { it.name }
@@ -74,7 +75,8 @@ class SkyTest {
         assertEquals("World War II With Tom Hanks", first.title)
         assertEquals(1780869300_000L, first.start)
         assertEquals(3300_000L, first.end - first.start)
-        assertTrue(first.subtitle!!.startsWith("The War at Sea"))
+        assertTrue(first.description!!.startsWith("The War at Sea"))
+        assertTrue(first.imageUrl!!.startsWith("https://images.metadata.sky.com/pd-image/2eccd44c"))
     }
 
     @Test

@@ -1,7 +1,6 @@
 package uk.tvguide
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -9,9 +8,15 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
+import android.view.LayoutInflater
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import coil.dispose
+import coil.load
 import android.widget.Toast
 import androidx.core.view.doOnLayout
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -36,7 +41,12 @@ class MainActivity : Activity() {
     private lateinit var infoChannel: TextView
     private lateinit var infoTitle: TextView
     private lateinit var infoTime: TextView
-    private lateinit var infoApp: TextView
+    private lateinit var infoDesc: TextView
+    private lateinit var liveTag: TextView
+    private lateinit var okHint: TextView
+    private lateinit var heroImage: ImageView
+    private lateinit var optionsScrim: FrameLayout
+    private lateinit var optionsPanel: LinearLayout
 
     private val scope = MainScope()
     private val ticker = Handler(Looper.getMainLooper())
@@ -67,7 +77,13 @@ class MainActivity : Activity() {
         infoChannel = findViewById(R.id.infoChannel)
         infoTitle = findViewById(R.id.infoTitle)
         infoTime = findViewById(R.id.infoTime)
-        infoApp = findViewById(R.id.infoApp)
+        infoDesc = findViewById(R.id.infoDesc)
+        liveTag = findViewById(R.id.liveTag)
+        okHint = findViewById(R.id.okHint)
+        heroImage = findViewById(R.id.heroImage)
+        optionsScrim = findViewById(R.id.optionsScrim)
+        optionsPanel = findViewById(R.id.optionsPanel)
+        optionsScrim.setOnClickListener { hideOptions() }
 
         prefs = Prefs(this)
         repo = GuideRepository(this)
@@ -199,18 +215,28 @@ class MainActivity : Activity() {
             t += Times.HALF_HOUR
         }
         dayLabel.text = Times.dayLabel(winStart)
+        val dot = (7 * resources.displayMetrics.density).toInt()
+        timeRuler.addView(View(this).apply {
+            id = R.id.nowDot
+            setBackgroundResource(R.drawable.now_dot)
+            layoutParams = FrameLayout.LayoutParams(dot, dot).apply { gravity = android.view.Gravity.BOTTOM }
+        })
         updateNowLine()
     }
 
     private fun updateNowLine() {
         val now = System.currentTimeMillis()
+        val dot = timeRuler.findViewById<View>(R.id.nowDot)
         if (adapter.pxPerMs <= 0 || now < winStart || now >= winStart + WINDOW) {
             nowLine.visibility = View.GONE
+            dot?.visibility = View.GONE
             return
         }
+        val x = ((now - winStart) * adapter.pxPerMs).toFloat()
         nowLine.visibility = View.VISIBLE
-        nowLine.translationX = resources.getDimensionPixelSize(R.dimen.channel_col) +
-            ((now - winStart) * adapter.pxPerMs).toFloat()
+        nowLine.translationX = resources.getDimensionPixelSize(R.dimen.channel_col) + x
+        dot?.visibility = View.VISIBLE
+        dot?.translationX = x - 3 * resources.displayMetrics.density
     }
 
     private fun tick() {
@@ -239,15 +265,30 @@ class MainActivity : Activity() {
         val ch = channels.getOrNull(row) ?: return
         focusKey = ch.key
         val now = System.currentTimeMillis()
-        infoChannel.text = ch.name
-        infoTitle.text = p?.title ?: "No listings"
-        infoTime.text = if (p == null) "" else buildString {
-            append(Times.range(p.start, p.end)).append("  ·  ").append(Times.relative(p, now))
-            p.subtitle?.let { append("  ·  ").append(it) }
-        }
         val first = ch.options.firstOrNull()
-        infoApp.text = if (first == null) "None of the apps on this TV can play this channel"
-        else "OK: watch live in ${first.label}   ·   Hold OK for more options"
+        val sb = android.text.SpannableStringBuilder(ch.name)
+        sb.setSpan(android.text.style.ForegroundColorSpan(getColor(R.color.accent)), 0, sb.length, 0)
+        sb.append("   ·   ").append(if (first == null) "No app on this TV plays it" else "Plays in ${first.appLabel}")
+        infoChannel.text = sb
+        infoTitle.text = p?.title ?: "No listings"
+        liveTag.visibility = if (p != null && p.isOn(now)) View.VISIBLE else View.GONE
+        infoTime.text = if (p == null) "" else listOfNotNull(Times.range(p.start, p.end), Times.status(p, now), p.subtitle)
+            .joinToString("   ·   ")
+        infoDesc.text = p?.description.orEmpty()
+        infoDesc.visibility = if (p?.description.isNullOrEmpty()) View.GONE else View.VISIBLE
+        okHint.text = when (first?.kind) {
+            LaunchOption.Kind.LINK, LaunchOption.Kind.LIST -> "Watch live"
+            LaunchOption.Kind.APP -> "Open ${first.appLabel}"
+            null -> "No app"
+        }
+        val url = p?.imageUrl
+        if (url == null) {
+            heroImage.dispose()
+            heroImage.setImageDrawable(null)
+        } else if (heroImage.tag != url) {
+            heroImage.load(url) { crossfade(250) }
+        }
+        heroImage.tag = url
     }
 
     fun onCellClick(row: Int) {
@@ -262,25 +303,107 @@ class MainActivity : Activity() {
         else Toast.makeText(this, "Opening ${ch.name} in ${used.appLabel}", Toast.LENGTH_SHORT).show()
     }
 
+    /** The "hold OK" panel: which app to watch in, remember the choice, or hide the channel. */
     fun showOptions(row: Int) {
         val ch = channels.getOrNull(row) ?: return
         val l = launcher ?: return
-        val items = ArrayList<Pair<String, () -> Unit>>()
-        for (o in ch.options) {
-            items += "Watch in ${o.label}, and always use it for this channel" to {
-                prefs.setAppFor(ch.key, o.providerId ?: o.appLabel)
+        val now = System.currentTimeMillis()
+        val p = ch.programmeAt(maxOf(now, focusTime)) ?: ch.programmeAt(now)
+        val d = resources.displayMetrics.density
+        val inflater = LayoutInflater.from(this)
+        optionsPanel.removeAllViews()
+
+        fun text(t: CharSequence, size: Float, color: Int, medium: Boolean = false, top: Int = 0) =
+            TextView(this).apply {
+                text = t
+                textSize = size
+                setTextColor(getColor(color))
+                if (medium) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = (top * d).toInt() }
+                optionsPanel.addView(this)
+            }
+
+        text(ch.name, 10f, R.color.accent, medium = true)
+        text(p?.title ?: "No listings", 20f, R.color.text, medium = true, top = 4)
+        if (p != null) text("${Times.range(p.start, p.end)}   ·   ${Times.status(p, now)}", 10f, R.color.text_dim, top = 3)
+        text("WATCH IN", 8.5f, R.color.text_dim, medium = true, top = 22).letterSpacing = 0.1f
+
+        val focusables = ArrayList<View>()
+        ch.options.forEachIndexed { i, o ->
+            val item = inflater.inflate(R.layout.option_item, optionsPanel, false)
+            item.findViewById<ImageView>(R.id.optionIcon)
+                .setImageResource(if (o.kind == LaunchOption.Kind.APP) R.drawable.ic_screen else R.drawable.ic_play)
+            item.findViewById<TextView>(R.id.optionTitle).text = o.appLabel
+            item.findViewById<TextView>(R.id.optionSubtitle).text = when (o.kind) {
+                LaunchOption.Kind.LINK -> "Opens ${ch.name} live"
+                LaunchOption.Kind.LIST -> "From the TV's channel list"
+                LaunchOption.Kind.APP -> "Opens the app's home screen"
+            } + if (i == 0) "   ·   used now" else ""
+            item.setOnClickListener {
+                hideOptions()
                 l.launch(listOf(o) + (ch.options - o))
-                Unit
+            }
+            optionsPanel.addView(item)
+            focusables += item
+        }
+        if (ch.options.isEmpty()) text("None of the apps on this TV can play this channel.", 11f, R.color.text_secondary, top = 8)
+
+        optionsPanel.addView(View(this).apply {
+            setBackgroundColor(getColor(R.color.divider))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (1 * d).toInt())
+                .apply { topMargin = (14 * d).toInt(); bottomMargin = (6 * d).toInt() }
+        })
+
+        fun action(label: String, onClick: () -> Unit) = Button(this).apply {
+            text = label
+            isAllCaps = false
+            textSize = 11f
+            gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+            stateListAnimator = null
+            setTextColor(getColorStateList(R.color.button_text))
+            setBackgroundResource(R.drawable.action_bg)
+            setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (34 * d).toInt())
+                .apply { topMargin = (2 * d).toInt() }
+            setOnClickListener { onClick() }
+            optionsPanel.addView(this)
+            focusables += this
+        }
+
+        val chosen = prefs.appFor(ch.key)
+        val first = ch.options.firstOrNull()
+        if (chosen != null) {
+            action("Forget my app choice for ${ch.name}") { prefs.setAppFor(ch.key, null); hideOptions(); reload() }
+        } else if (first != null && ch.options.size > 1) {
+            action("Always use ${first.appLabel} for ${ch.name}") {
+                prefs.setAppFor(ch.key, first.providerId ?: first.appLabel); hideOptions(); reload()
             }
         }
-        if (prefs.appFor(ch.key) != null) {
-            items += "Forget my app choice for this channel" to { prefs.setAppFor(ch.key, null); reload() }
-        }
-        items += "Hide this channel" to { prefs.hideChannel(ch.key); reload() }
-        AlertDialog.Builder(this)
-            .setTitle(ch.name)
-            .setItems(items.map { it.first }.toTypedArray()) { _, which -> items[which].second() }
-            .show()
+        action("Hide this channel") { prefs.hideChannel(ch.key); hideOptions(); reload() }
+
+        optionsPanel.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+        text("BACK  Close", 9f, R.color.text_dim)
+
+        guideList.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        settingsButton.isFocusable = false
+        optionsScrim.visibility = View.VISIBLE
+        optionsPanel.translationX = 320 * d
+        optionsPanel.animate().translationX(0f).setDuration(180).start()
+        focusables.firstOrNull()?.requestFocus()
+    }
+
+    private fun hideOptions() {
+        if (optionsScrim.visibility != View.VISIBLE) return
+        optionsScrim.visibility = View.GONE
+        guideList.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        settingsButton.isFocusable = true
+        focusCell(focusRow, focusTime)
+    }
+
+    @Deprecated("Back closes the options panel first")
+    override fun onBackPressed() {
+        if (optionsScrim.visibility == View.VISIBLE) hideOptions() else super.onBackPressed()
     }
 
     /** True for keys the guide handles itself, so their key-up is swallowed too. */

@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF0E1116</color>
-    <color name="panel">#FF161B22</color>
-    <color name="cell">#FF1F2630</color>
-    <color name="cell_now">#FF263241</color>
-    <color name="cell_focus">#FFE8EEF5</color>
-    <color name="text">#FFE8EEF5</color>
-    <color name="text_dim">#FF8B96A5</color>
-    <color name="text_on_focus">#FF0E1116</color>
-    <color name="accent">#FF4FA3FF</color>
-    <color name="now_line">#FFFF5A5F</color>
+    <!-- Google TV-style dark palette -->
+    <color name="bg">#FF0F1115</color>
+    <color name="panel">#FF1B1E24</color>
+    <color name="cell">#FF1B1E24</color>
+    <color name="cell_now">#FF262A31</color>
+    <color name="chip">#FF2C3139</color>
+    <color name="sheet">#FF1E2228</color>
+    <color name="sheet_item">#FF2A2F37</color>
+    <color name="divider">#FF353B44</color>
+    <color name="focus">#FFF1F3F4</color>
+    <color name="text">#FFE6E8EC</color>
+    <color name="text_secondary">#FFC4C9D1</color>
+    <color name="text_dim">#FFA3A9B3</color>
+    <color name="text_on_focus">#FF111318</color>
+    <color name="text_dim_on_focus">#FF3C4043</color>
+    <color name="accent">#FF8AB4F8</color>
+    <color name="now_line">#FFF28B82</color>
+    <color name="live_text">#FF2B0B08</color>
+    <color name="key_outline">#FF5F6670</color>
+    <color name="scrim">#9E08090C</color>
 </resources>

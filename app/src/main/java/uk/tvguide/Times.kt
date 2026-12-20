@@ -40,6 +40,12 @@ object Times {
         else -> "${dayLabel(p.start)} ${hm(p.start)}"
     }
 
+    /** For the line under the title: "30 min left", "Starts in 40 min", "Tomorrow 19:00". */
+    fun status(p: Programme, now: Long): String = when {
+        p.isOn(now) -> "${duration(p.end - now)} left"
+        else -> relative(p, now)
+    }
+
     fun duration(ms: Long): String {
         val mins = ((ms + MINUTE - 1) / MINUTE).toInt()
         return if (mins < 60) "$mins min" else "${mins / 60} h ${mins % 60} min"

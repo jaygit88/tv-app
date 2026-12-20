@@ -9,13 +9,17 @@ import android.util.Log
 
 /** One way to start watching a channel. */
 data class LaunchOption(
+    val kind: Kind = Kind.APP,
     /** Shown to the user, e.g. "BBC iPlayer (live link)". */
     val label: String,
     /** Short name of the app, e.g. "BBC iPlayer". */
     val appLabel: String,
     val providerId: String?,
     val intent: Intent,
-)
+) {
+    /** LINK: opens the channel itself; LIST: via the TV's channel list; APP: just opens the app. */
+    enum class Kind { LINK, LIST, APP }
+}
 
 /** Finds which of the catalog's apps are installed, and under which package name. */
 class AppFinder(private val context: Context, catalog: Catalog) {
@@ -136,19 +140,19 @@ class ChannelLauncher(
             val pkg = apps.providerPackages[t.providerId] ?: continue
             val label = catalog.provider(t.providerId)?.label ?: apps.labelOf(pkg)
             val link = t.uri?.let { apps.linkIntent(pkg, it) } ?: continue
-            options += LaunchOption("$label (live link)", label, t.providerId, link)
+            options += LaunchOption(LaunchOption.Kind.LINK, "$label (live link)", label, t.providerId, link)
         }
         // 2. Channels published by apps to the TV's channel database.
         for (e in tifByKey[key].orEmpty()) {
             val label = apps.labelOf(e.packageName)
-            options += LaunchOption("$label (TV channel list)", label, null, e.intent)
+            options += LaunchOption(LaunchOption.Kind.LIST, "$label (TV channel list)", label, null, e.intent)
         }
         // 3. Just open the app, for apps that carry the channel but have no working link.
         for (t in targets) {
             val pkg = apps.providerPackages[t.providerId] ?: continue
             val label = catalog.provider(t.providerId)?.label ?: apps.labelOf(pkg)
             val intent = apps.launchIntent(pkg) ?: continue
-            options += LaunchOption("$label (opens app)", label, t.providerId, intent)
+            options += LaunchOption(LaunchOption.Kind.APP, "$label (opens app)", label, t.providerId, intent)
         }
         val unique = options.distinctBy { it.label }
 

@@ -1,10 +1,5 @@
 package uk.tvguide
 
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.TextUtils
-import android.text.style.RelativeSizeSpan
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -16,7 +11,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** One row per channel; each row lays its programmes out along the visible time window. */
+/** One row per channel; each row lays its programmes out as tiles along the time window. */
 class GuideAdapter(private val host: MainActivity) : RecyclerView.Adapter<GuideAdapter.RowHolder>() {
     var channels: List<GuideChannel> = emptyList()
     var winStart = 0L
@@ -33,7 +28,7 @@ class GuideAdapter(private val host: MainActivity) : RecyclerView.Adapter<GuideA
         val timeline: FrameLayout = view.findViewById(R.id.timeline)
         val cells = ArrayList<Pair<Programme?, View>>()
 
-        /** The cell showing what's on at [t], or the nearest one. */
+        /** The tile showing what's on at [t], or the nearest one. */
         fun cellAt(t: Long): View? =
             cells.firstOrNull { (p, _) -> p == null || p.isOn(t) }?.second
                 ?: cells.minByOrNull { (p, _) -> abs((p?.start ?: 0L) - t) }?.second
@@ -73,40 +68,37 @@ class GuideAdapter(private val host: MainActivity) : RecyclerView.Adapter<GuideA
     private fun addCell(h: RowHolder, row: Int, p: Programme?, left: Int, width: Int) {
         val ctx = h.itemView.context
         val density = ctx.resources.displayMetrics.density
-        val gap = (3 * density).toInt()
-        val cell = TextView(ctx).apply {
-            text = label(p, width / density)
-            setTextColor(ctx.getColorStateList(R.color.button_text))
-            textSize = 15f
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-            gravity = Gravity.CENTER_VERTICAL
-            val pad = (10 * density).toInt()
-            setPadding(pad, 0, pad, 0)
-            setBackgroundResource(if (p != null && p.isOn(now)) R.drawable.cell_now_bg else R.drawable.cell_bg)
-            isFocusable = true
-            isClickable = true
-            isLongClickable = true
-            layoutParams = FrameLayout.LayoutParams(max(width - gap, 1), ViewGroup.LayoutParams.MATCH_PARENT)
-                .apply { leftMargin = left }
-            setOnClickListener { host.onCellClick(row) }
-            setOnLongClickListener { host.showOptions(row); true }
-            setOnFocusChangeListener { _, has -> if (has) host.onCellFocused(row, p) }
-            setOnKeyListener { _, code, ev ->
-                if (ev.action == KeyEvent.ACTION_DOWN) host.onCellKey(row, p, code) else host.isGuideKey(code)
-            }
+        val gap = (4 * density).toInt()
+        val w = max(width - gap, 1)
+        val cell = LayoutInflater.from(ctx).inflate(R.layout.cell_programme, h.timeline, false)
+        val onNow = p != null && p.isOn(now)
+        cell.setBackgroundResource(if (onNow) R.drawable.cell_now_bg else R.drawable.cell_bg)
+        cell.clipToOutline = true
+        cell.findViewById<TextView>(R.id.cellTitle).text = p?.title ?: "No listings"
+        cell.findViewById<TextView>(R.id.cellTime).apply {
+            text = if (p == null) "" else Times.range(p.start, p.end)
+            visibility = if (p == null || w < 70 * density) View.GONE else View.VISIBLE
+        }
+        if (p != null && onNow) {
+            val fraction = (now - p.start).toDouble() / (p.end - p.start)
+            cell.findViewById<View>(R.id.progressTrack).visibility = View.VISIBLE
+            val fill = cell.findViewById<View>(R.id.progressFill)
+            fill.visibility = View.VISIBLE
+            fill.layoutParams = fill.layoutParams.apply { this.width = (w * fraction).toInt() }
+        }
+        cell.layoutParams = FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT).apply { leftMargin = left }
+        cell.setOnClickListener { host.onCellClick(row) }
+        cell.setOnLongClickListener { host.showOptions(row); true }
+        cell.setOnFocusChangeListener { v, has ->
+            // The focused tile lifts slightly, as on the Google TV home screen.
+            v.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.12f else 1f)
+                .translationZ(if (has) 8 * density else 0f).setDuration(120).start()
+            if (has) host.onCellFocused(row, p)
+        }
+        cell.setOnKeyListener { _, code, ev ->
+            if (ev.action == KeyEvent.ACTION_DOWN) host.onCellKey(row, p, code) else host.isGuideKey(code)
         }
         h.timeline.addView(cell)
         h.cells += p to cell
-    }
-
-    private fun label(p: Programme?, widthDp: Float): CharSequence {
-        if (p == null) return "No listings"
-        if (widthDp < 110) return p.title
-        val sb = SpannableStringBuilder(p.title).append('\n')
-        val timeStart = sb.length
-        sb.append(Times.range(p.start, p.end))
-        sb.setSpan(RelativeSizeSpan(0.8f), timeStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        return sb
     }
 }
