@@ -86,7 +86,7 @@ These were written without access to a Streamer, so they need trying out. Settin
 - **Live links.** BBC iPlayer opens channels with `live.bbctvapps.co.uk/…?deeplink=tv/playback/<channel id>` (confirmed for BBC One). TV apps often ignore web links. If a channel only opens the app's home
   screen, the link in `catalog.json` needs changing; the app's accepted links can be listed
   with `adb shell dumpsys package <package.name>` (look under "Activity Resolver Table").
-  ITVX (`?channel=itv`…) and Channel 4's E4 Extra and 4seven codes are best guesses.
+  ITVX and Channel 4 links are confirmed working (E4 Extra and 4seven codes are still guesses).
 - **Freely, NOW and HBO Max** links aren't known yet, so these open on their home screens.
 - **NOW's channel list** is a best guess at what each membership includes; hide any you don't get
   (hold OK on the channel).
