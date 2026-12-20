@@ -39,9 +39,10 @@ class SettingsActivity : Activity() {
             TvScreens.button(column, "Only show channels my apps can play: ${onOff(prefs.onlyPlayable)}") {
                 prefs.onlyPlayable = !prefs.onlyPlayable; build(2)
             },
+            TvScreens.button(column, "Subscriptions (NOW, HBO Max): ${nowSummary()}") { chooseNowGroups() },
             TvScreens.button(column, "Open channels in: ${providerName(prefs.alwaysProvider)}") { chooseProvider() },
             TvScreens.button(column, "Show hidden channels again (${prefs.hiddenChannels.size} hidden)") {
-                prefs.unhideAll(); build(4)
+                prefs.unhideAll(); build(5)
             },
             TvScreens.button(column, "Download fresh listings now") {
                 prefs.forceRefresh = true
@@ -67,6 +68,26 @@ class SettingsActivity : Activity() {
     private fun providerName(id: String?) =
         if (id == null) "Best available for each channel" else catalog.provider(id)?.label ?: id
 
+    private fun nowSummary(): String {
+        val chosen = catalog.nowGroups.filter { it.id in prefs.nowGroups }.map { it.label }
+        return if (chosen.isEmpty()) "none" else chosen.joinToString(", ")
+    }
+
+    private fun chooseNowGroups() {
+        val groups = catalog.nowGroups
+        val checked = groups.map { it.id in prefs.nowGroups }.toBooleanArray()
+        AlertDialog.Builder(this)
+            .setTitle("Which of these do you have?")
+            .setMultiChoiceItems(groups.map { it.label }.toTypedArray(), checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton("Done") { _, _ ->
+                prefs.nowGroups = groups.filterIndexed { i, _ -> checked[i] }.map { it.id }.toSet()
+                build(3)
+            }
+            .show()
+    }
+
     private fun chooseRegion() {
         val regions = Regions.all
         val current = regions.indexOfFirst { it.first == prefs.regionNid }
@@ -88,7 +109,7 @@ class SettingsActivity : Activity() {
             .setSingleChoiceItems(ids.map { providerName(it) }.toTypedArray(), current) { d, which ->
                 prefs.alwaysProvider = ids[which]
                 d.dismiss()
-                build(3)
+                build(4)
             }
             .show()
     }

@@ -64,3 +64,27 @@ class ParsingTest {
         assertEquals(listOf("BBC ONE Lon", "BBC TWO", "ITV1", "Channel 4", "Channel 5", "ITV2"), names)
     }
 }
+
+class SkyTest {
+    @Test
+    fun parsesSkySchedule() {
+        val json = javaClass.classLoader!!.getResource("sky_sample.json").readText()
+        val bySid = SkyParser.parseSchedule(json)
+        val first = bySid.getValue("4086").first()
+        assertEquals("World War II With Tom Hanks", first.title)
+        assertEquals(1780869300_000L, first.start)
+        assertEquals(3300_000L, first.end - first.start)
+        assertTrue(first.subtitle!!.startsWith("The War at Sea"))
+    }
+
+    @Test
+    fun catalogHasSubscriptionGroups() {
+        val c = Catalog.parse(File("src/main/assets/catalog.json").readText())
+        val tnt = c.nowGroups.first { it.id == "tnt" }
+        assertEquals("hbomax", tnt.provider)
+        assertEquals("now", c.nowGroups.first { it.id == "cinema" }.provider)
+        assertTrue(tnt.channels.first().match!!.containsMatchIn("TNTSports1 HD"))
+        assertTrue(c.nowGroups.flatMap { it.channels }.all { it.sid != null || it.match != null })
+        assertTrue(c.provider("hbomax") != null && c.provider("now") != null)
+    }
+}

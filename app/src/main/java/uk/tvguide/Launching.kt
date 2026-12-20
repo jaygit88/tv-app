@@ -128,7 +128,7 @@ class ChannelLauncher(
         val options = ArrayList<LaunchOption>()
 
         // 1. Live links from the catalog, for installed apps that accept them.
-        val targets = catalog.targetsFor(channel.name)
+        val targets = channel.provider?.let { listOf(Target(it, null)) } ?: catalog.targetsFor(channel.name)
         for (t in targets) {
             val pkg = apps.providerPackages[t.providerId] ?: continue
             val label = catalog.provider(t.providerId)?.label ?: apps.labelOf(pkg)

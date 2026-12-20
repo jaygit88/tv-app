@@ -21,12 +21,101 @@
       "labelPattern": "^(channel 4|all 4|4od)"
     },
     {
+      "id": "now",
+      "label": "NOW",
+      "packages": ["com.nowtv.player", "com.bskyb.nowtv.beta"],
+      "labelPattern": "^NOW( TV)?$"
+    },
+    {
+      "id": "hbomax",
+      "label": "HBO Max",
+      "packages": ["com.wbd.stream", "com.hbo.hbonow"],
+      "labelPattern": "^(HBO )?Max$"
+    },
+    {
       "id": "freely",
       "label": "Freely",
       "packages": [],
       "labelPattern": "^freely"
     }
   ],
+
+
+  "_nowComment": "Channels from subscriptions (NOW memberships, HBO Max), picked in Settings. Each group's channels open in its 'provider' app (default: the one below). Listings come from Sky's guide feed. 'sid' is Sky's id for the channel; if it returns no listings, the app looks the channel up by 'match' in Sky's channel list instead.",
+  "now": {
+    "provider": "now",
+    "groups": [
+      {
+        "id": "entertainment",
+        "label": "NOW Entertainment",
+        "channels": [
+          { "name": "Sky Showcase",       "match": "^Sky ?Showcase" },
+          { "name": "Sky Atlantic",       "sid": "4053", "match": "^Sky Atlantic( HD)?$" },
+          { "name": "Sky Max",            "match": "^Sky ?Max" },
+          { "name": "Sky Witness",        "sid": "4066", "match": "^Sky Witness( HD)?$" },
+          { "name": "Sky Comedy",         "sid": "1143", "match": "^Sky Comedy( HD)?$" },
+          { "name": "Sky Crime",          "sid": "1212", "match": "^Sky Crime( HD)?$" },
+          { "name": "Sky Sci-Fi",         "sid": "4074", "match": "^Sky Sci-Fi( HD)?$" },
+          { "name": "Sky Documentaries",  "sid": "1136", "match": "^SkyDocu?me?nta?ry?s" },
+          { "name": "Sky Nature",         "sid": "1165", "match": "^Sky Nature( HD)?$" },
+          { "name": "Sky History",        "sid": "4086", "match": "^Sky History ?(HD)?$" },
+          { "name": "Sky Kids",           "sid": "1147", "match": "^Sky Kids( HD)?$" },
+          { "name": "Comedy Central",     "sid": "4056", "match": "^ComedyCent" },
+          { "name": "MTV",                "sid": "3831", "match": "^MTV( HD)?$" },
+          { "name": "Nickelodeon",        "sid": "4069", "match": "^Nickelodeon" },
+          { "name": "Nick Jr.",           "sid": "4039", "match": "^Nick Jr\\.?( HD)?$" },
+          { "name": "Cartoon Network",    "sid": "4077", "match": "^Cartoon Net" },
+          { "name": "Cartoonito",         "sid": "1371", "match": "^Cartoonito" },
+          { "name": "Boomerang",          "sid": "5609", "match": "^Boomerang" }
+        ]
+      },
+      {
+        "id": "cinema",
+        "label": "NOW Cinema",
+        "channels": [
+          { "name": "Sky Cinema Premiere",      "sid": "4021", "match": "^Sky ?Premiere" },
+          { "name": "Sky Cinema Hits",          "sid": "4033" },
+          { "name": "Sky Cinema Greats",        "sid": "4015", "match": "^Sky Greats" },
+          { "name": "Sky Cinema Family",        "sid": "4018", "match": "^Sky Family" },
+          { "name": "Sky Cinema Action",        "sid": "4014", "match": "^Sky Action" },
+          { "name": "Sky Cinema Comedy",        "sid": "4019" },
+          { "name": "Sky Cinema Thriller",      "sid": "4062", "match": "^Sky Thriller" },
+          { "name": "Sky Cinema Drama",         "sid": "4016", "match": "^Sky Drama" },
+          { "name": "Sky Cinema Sci-Fi/Horror", "sid": "4017", "match": "^Sky ScFi" },
+          { "name": "Sky Cinema Animation",     "sid": "4020", "match": "^Sky ?Animation" }
+        ]
+      },
+      {
+        "id": "tnt",
+        "label": "TNT Sports (HBO Max)",
+        "provider": "hbomax",
+        "channels": [
+          { "name": "TNT Sports 1", "sid": "3625", "match": "^TNTSports ?1 ?HD" },
+          { "name": "TNT Sports 2", "sid": "3627", "match": "^TNTSports ?2 ?HD" },
+          { "name": "TNT Sports 3", "sid": "3629", "match": "^TNTSports ?3 ?HD" },
+          { "name": "TNT Sports 4", "sid": "4040", "match": "^TNTSports ?4 ?HD" }
+        ]
+      },
+      {
+        "id": "sports",
+        "label": "NOW Sports",
+        "channels": [
+          { "name": "Sky Sports Main Event",     "sid": "4002", "match": "^SkySp ?MainEv" },
+          { "name": "Sky Sports Premier League", "sid": "4010", "match": "^SkySp PL" },
+          { "name": "Sky Sports Football",       "sid": "3939", "match": "^SkySp F.?ball" },
+          { "name": "Sky Sports Cricket",        "sid": "4081", "match": "^SkySp ?Cricket" },
+          { "name": "Sky Sports Golf",           "sid": "4026", "match": "^SkySp Golf" },
+          { "name": "Sky Sports F1",             "sid": "3835", "match": "^SkySp F1" },
+          { "name": "Sky Sports Action",         "sid": "4022", "match": "^SkySp Action" },
+          { "name": "Sky Sports Tennis",         "sid": "1705", "match": "^SkySp Tennis" },
+          { "name": "Sky Sports Racing",         "sid": "4032", "match": "^SkySp Racing" },
+          { "name": "Sky Sports Mix",            "sid": "4090", "match": "^SkySp Mix" },
+          { "name": "Sky Sports News",           "sid": "4036", "match": "^SkySp News" },
+          { "name": "Sky Sports+",               "sid": "3940", "match": "^SkySp\\+" }
+        ]
+      }
+    ]
+  },
 
   "fallbackProviders": ["freely"],
 

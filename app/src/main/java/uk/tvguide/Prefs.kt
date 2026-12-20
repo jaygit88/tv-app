@@ -27,6 +27,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("force_refresh", false)
         set(v) = sp.edit().putBoolean("force_refresh", v).apply()
 
+    /** The NOW memberships the user has (group ids from the catalog). */
+    var nowGroups: Set<String>
+        get() = sp.getStringSet("now_groups", emptySet())!!.toSet()
+        set(v) = sp.edit().putStringSet("now_groups", v).apply()
+
     var askedForTvListings: Boolean
         get() = sp.getBoolean("asked_tv_listings", false)
         set(v) = sp.edit().putBoolean("asked_tv_listings", v).apply()

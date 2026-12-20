@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var catalog: Catalog
     private lateinit var repo: GuideRepository
+    private lateinit var sky: SkyListings
     private var launcher: ChannelLauncher? = null
     private val adapter = GuideAdapter(this)
     private var loadJob: Job? = null
@@ -70,6 +71,7 @@ class MainActivity : Activity() {
 
         prefs = Prefs(this)
         repo = GuideRepository(this)
+        sky = SkyListings(this)
         catalog = Catalog.parse(assets.open("catalog.json").bufferedReader().use { it.readText() })
 
         guideList.layoutManager = LinearLayoutManager(this)
@@ -124,7 +126,8 @@ class MainActivity : Activity() {
         loadJob?.cancel()
         loadJob = scope.launch {
             try {
-                val listed = repo.load(prefs.regionNid, force)
+                val subscriptions = catalog.nowGroups.filter { it.id in prefs.nowGroups }
+                val listed = repo.load(prefs.regionNid, force) + sky.load(subscriptions, force)
                 val built = withContext(Dispatchers.Default) {
                     val apps = AppFinder(this@MainActivity, catalog)
                     val tif = TifChannels(this@MainActivity).load()

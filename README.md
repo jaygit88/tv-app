@@ -1,13 +1,16 @@
 # TV Guide for Google TV
 
 A channel guide for the Google TV Streamer (and other Android TV / Google TV boxes) that shows
-UK Freeview listings in a grid. Pick a programme and it opens that channel live in the right
-app: BBC iPlayer, ITVX, Channel 4 or Freely.
+UK Freeview listings in a grid, plus the channels from your NOW memberships and TNT Sports
+(HBO Max). Pick a programme and it opens that channel live in the right app: BBC iPlayer, ITVX,
+Channel 4, Freely, NOW or HBO Max.
 
 ## How it works
 
 - **Listings** come from the feed behind [freeview.co.uk's TV guide](https://www.freeview.co.uk/tv-guide):
   today and tomorrow for your region, cached for 6 hours. Pick your region in Settings.
+  Listings for NOW and TNT Sports channels come from Sky's TV guide feed (the one behind
+  sky.com's guide); pick which you subscribe to in Settings → **Subscriptions**.
 - **Which app plays which channel** is set in [`app/src/main/assets/catalog.json`](app/src/main/assets/catalog.json):
 
   | Channels | App |
@@ -15,7 +18,9 @@ app: BBC iPlayer, ITVX, Channel 4 or Freely.
   | BBC One, Two, Three, Four, CBBC, CBeebies, BBC News, Parliament, Scotland, ALBA | BBC iPlayer |
   | ITV1, ITV2, ITV3, ITV4, ITVBe | ITVX |
   | Channel 4, E4, E4 Extra, More4, Film4, 4seven | Channel 4 |
-  | Everything (and the fallback for the above) | Freely |
+  | Everything else on Freeview (and the fallback for the above) | Freely |
+  | NOW Entertainment, Cinema, Sports channels | NOW |
+  | TNT Sports 1–4 | HBO Max |
 
 - **Opening a channel**: for each channel the app tries, in order:
   1. a live-channel link (e.g. `https://www.bbc.co.uk/iplayer/live/bbcone`) sent straight to the app;
@@ -82,7 +87,9 @@ These were written without access to a Streamer, so they need trying out. Settin
   screen, the link in `catalog.json` needs changing; the app's accepted links can be listed
   with `adb shell dumpsys package <package.name>` (look under "Activity Resolver Table").
   ITVX (`?channel=itv`…) and Channel 4's E4 Extra and 4seven codes are best guesses.
-- **Freely** links aren't known yet, so Freely currently opens on its home screen.
+- **Freely, NOW and HBO Max** links aren't known yet, so these open on their home screens.
+- **NOW's channel list** is a best guess at what each membership includes; hide any you don't get
+  (hold OK on the channel).
 
 ## Project layout
 

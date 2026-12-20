@@ -15,6 +15,8 @@ data class ListedChannel(
     val serviceId: String,
     val name: String,
     val programmes: List<Programme>,
+    /** Set when only one app carries this channel (e.g. NOW); otherwise the catalog decides. */
+    val provider: String? = null,
 )
 
 /** A channel ready to show in the guide, with the ways we know to play it. */

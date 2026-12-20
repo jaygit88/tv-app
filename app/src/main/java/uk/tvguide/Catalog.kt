@@ -10,6 +10,12 @@ data class Provider(
     val labelPattern: Regex?,
 )
 
+/** A channel on NOW, with its id in Sky's guide feed. */
+data class NowChannel(val name: String, val sid: String?, val match: Regex?)
+
+/** A NOW membership (Entertainment, Cinema, Sports) and its channels. */
+data class NowGroup(val id: String, val label: String, val provider: String, val channels: List<NowChannel>)
+
 /** A way to play a channel in one provider's app: a live link, or just opening the app. */
 data class Target(val providerId: String, val uri: String?)
 
@@ -19,6 +25,7 @@ class Catalog(
     val rules: List<Pair<Regex, List<Target>>>,
     private val fallbackProviders: List<String>,
     private val hide: List<Regex>,
+    val nowGroups: List<NowGroup> = emptyList(),
 ) {
     fun provider(id: String) = providers.firstOrNull { it.id == id }
 
@@ -64,7 +71,23 @@ class Catalog(
             val hide = root.optJSONArray("hide")?.let { a ->
                 (0 until a.length()).map { Regex(a.getString(it), RegexOption.IGNORE_CASE) }
             }.orEmpty()
-            return Catalog(providers, rules, fallbacks, hide)
+            val now = root.optJSONObject("now")
+            val defaultProvider = now?.optString("provider")?.ifEmpty { null } ?: "now"
+            val groups = now?.optJSONArray("groups")?.let { arr ->
+                (0 until arr.length()).map { i ->
+                    val g = arr.getJSONObject(i)
+                    val chs = g.getJSONArray("channels")
+                    NowGroup(g.getString("id"), g.getString("label"), g.optString("provider").ifEmpty { defaultProvider }, (0 until chs.length()).map { j ->
+                        val c = chs.getJSONObject(j)
+                        NowChannel(
+                            c.getString("name"),
+                            c.optString("sid").ifEmpty { null },
+                            c.optString("match").ifEmpty { null }?.let { Regex(it, RegexOption.IGNORE_CASE) },
+                        )
+                    })
+                }
+            }.orEmpty()
+            return Catalog(providers, rules, fallbacks, hide, groups)
         }
 
         /** "BBC ONE Lon HD" -> "BBC ONE Lon". */
