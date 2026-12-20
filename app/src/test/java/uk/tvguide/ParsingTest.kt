@@ -105,3 +105,16 @@ class ManifestLinksTest {
         assertEquals("https://www.bbc.co.uk/iplayer*", f.describe())
     }
 }
+
+class RegionsTest {
+    @Test
+    fun fillsRegionalBbcOne() {
+        val c = Catalog.parse(File("src/main/assets/catalog.json").readText())
+        val uri = c.targetsFor("BBC ONE Lon").first().uri!!
+        assertEquals(
+            "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_one_london",
+            Regions.fillLink(uri, Regions.DEFAULT),
+        )
+        assertTrue(Regions.fillLink(uri, 64392).endsWith("bbc_one_scotland"))
+    }
+}

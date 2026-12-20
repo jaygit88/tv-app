@@ -139,7 +139,7 @@ class ChannelLauncher(
         for (t in targets) {
             val pkg = apps.providerPackages[t.providerId] ?: continue
             val label = catalog.provider(t.providerId)?.label ?: apps.labelOf(pkg)
-            val link = t.uri?.let { apps.linkIntent(pkg, it) } ?: continue
+            val link = t.uri?.let { apps.linkIntent(pkg, Regions.fillLink(it, prefs.regionNid)) } ?: continue
             options += LaunchOption(LaunchOption.Kind.LINK, "$label (live link)", label, t.providerId, link)
         }
         // 2. Channels published by apps to the TV's channel database.

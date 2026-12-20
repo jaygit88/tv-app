@@ -10,16 +10,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val IPLAYER_GUESSES = listOf(
-    "tv/playback/bbc_one_london",
-    "tv/playback/bbc_one_hd",
-    "tv/live/bbc_one_london",
-    "tv/live/bbc_one_hd",
-    "tv/channels/bbc_one_london",
-    "tv/playback/live/bbc_one_london",
-    "tv/live",
-)
-
 /**
  * Shows which apps were found, whether each one accepts our live-channel links, and what
  * other apps publish to the TV's channel database, with buttons to try each link.
@@ -79,8 +69,6 @@ class DiagnosticsActivity : Activity() {
             TvScreens.note(column, "${p.label} ($pkg):\n$text")
         }
 
-        apps.providerPackages["iplayer"]?.let { iplayerExperiments(it, apps) }
-
         TvScreens.heading(column, "Live channel links")
         TvScreens.note(
             column,
@@ -89,7 +77,7 @@ class DiagnosticsActivity : Activity() {
         )
         for ((pattern, targets) in catalog.rules) {
             for (t in targets) {
-                val uri = t.uri ?: continue
+                val uri = t.uri?.let { Regions.fillLink(it, Prefs(this).regionNid) } ?: continue
                 val provider = catalog.provider(t.providerId)?.label ?: t.providerId
                 val pkg = apps.providerPackages[t.providerId]
                 val state = when {
@@ -124,33 +112,6 @@ class DiagnosticsActivity : Activity() {
         TvScreens.note(column, apps.installedApps.joinToString("\n") { "${it.label}  —  ${it.packageName}" })
         (0 until column.childCount).map { column.getChildAt(it) }
             .firstOrNull { it is android.widget.Button }?.requestFocus()
-    }
-
-    /** Numbered guesses at iPlayer's live-channel link, to find the one that works. */
-    private suspend fun iplayerExperiments(pkg: String, apps: AppFinder) {
-        TvScreens.heading(column, "iPlayer link tests")
-        TvScreens.note(
-            column,
-            "Try each button. Note which numbers open BBC One playing live (not iPlayer's home screen).",
-        )
-        val episode = withContext(Dispatchers.IO) {
-            try {
-                GuideRepository(this@DiagnosticsActivity).load(Prefs(this@DiagnosticsActivity).regionNid)
-                    .firstOrNull { it.name.startsWith("BBC ONE") }?.programmes
-                    ?.firstOrNull { it.watchUrl != null }
-            } catch (e: Exception) {
-                null
-            }
-        }
-        if (episode != null) {
-            TvScreens.button(column, "0. A BBC One programme on demand: ${episode.title}") {
-                tryLink(apps, pkg, episode.watchUrl!!)
-            }
-        }
-        val base = "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink="
-        IPLAYER_GUESSES.forEachIndexed { i, path ->
-            TvScreens.button(column, "${i + 1}. $path") { tryLink(apps, pkg, base + path) }
-        }
     }
 
     private fun tryLink(apps: AppFinder, pkg: String?, uri: String) {

@@ -1,5 +1,5 @@
 {
-  "_comment": "Which app plays which channel. 'match' is a regular expression tested against the Freeview channel name with any trailing ' HD' removed. Targets are tried in order; the first one whose app is installed wins. 'fallbackProviders' are tried for every channel after its own targets. A target without a 'uri' just opens the app.",
+  "_comment": "{bbcOne} in a link becomes the BBC One for the chosen Freeview region (e.g. bbc_one_london). Which app plays which channel. 'match' is a regular expression tested against the Freeview channel name with any trailing ' HD' removed. Targets are tried in order; the first one whose app is installed wins. 'fallbackProviders' are tried for every channel after its own targets. A target without a 'uri' just opens the app.",
 
   "providers": [
     {
@@ -132,16 +132,16 @@
   "fallbackProviders": ["freely"],
 
   "channels": [
-    { "match": "^BBC ONE",        "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcone" }] },
-    { "match": "^BBC TWO",        "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbctwo" }] },
-    { "match": "^BBC THREE",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcthree" }] },
-    { "match": "^BBC FOUR",       "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcfour" }] },
-    { "match": "^CBBC$",          "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/cbbc" }] },
-    { "match": "^CBeebies$",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/cbeebies" }] },
-    { "match": "^BBC NEWS$",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcnews" }] },
-    { "match": "^BBC Parliament$","targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcparliament" }] },
-    { "match": "^BBC Scotland$",  "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcscotland" }] },
-    { "match": "^BBC ALBA$",      "targets": [{ "provider": "iplayer", "uri": "https://www.bbc.co.uk/iplayer/live/bbcalba" }] },
+    { "match": "^BBC ONE",        "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/{bbcOne}" }] },
+    { "match": "^BBC TWO",        "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_two_england" }] },
+    { "match": "^BBC THREE",      "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_three" }] },
+    { "match": "^BBC FOUR",       "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_four" }] },
+    { "match": "^CBBC$",          "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/cbbc" }] },
+    { "match": "^CBeebies$",      "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/cbeebies" }] },
+    { "match": "^BBC NEWS$",      "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_news24" }] },
+    { "match": "^BBC Parliament$","targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_parliament" }] },
+    { "match": "^BBC Scotland$",  "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_scotland" }] },
+    { "match": "^BBC ALBA$",      "targets": [{ "provider": "iplayer", "uri": "https://www.live.bbctvapps.co.uk/tap/iplayer/ait/launch/iplayer.aitx?deeplink=tv/playback/bbc_alba" }] },
 
     { "match": "^ITV1$",          "targets": [{ "provider": "itvx", "uri": "https://www.itv.com/watch?channel=itv" }] },
     { "match": "^ITV2$",          "targets": [{ "provider": "itvx", "uri": "https://www.itv.com/watch?channel=itv2" }] },

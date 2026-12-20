@@ -76,4 +76,19 @@ object Regions {
     )
 
     fun name(nid: Int) = all.firstOrNull { it.first == nid }?.second ?: "Region $nid"
+
+    /** iPlayer's id for the regional BBC One in each Freeview region. */
+    private val bbcOne = mapOf(
+        64257 to "bbc_one_london", 64269 to "bbc_one_south_east", 64265 to "bbc_one_oxford",
+        64297 to "bbc_one_south", 64328 to "bbc_one_south_west", 64334 to "bbc_one_channel_islands",
+        64320 to "bbc_one_west", 64300 to "bbc_one_east", 64304 to "bbc_one_cambridge",
+        64336 to "bbc_one_west_midlands", 64342 to "bbc_one_east_midlands", 64352 to "bbc_one_east_yorkshire",
+        64357 to "bbc_one_yorks", 64368 to "bbc_one_north_east", 64376 to "bbc_one_north_west",
+        64392 to "bbc_one_scotland", 64416 to "bbc_one_wales", 64424 to "bbc_one_northern_ireland",
+    )
+
+    fun bbcOne(nid: Int) = bbcOne[nid] ?: "bbc_one_london"
+
+    /** Fills in the region-dependent parts of a catalog link. */
+    fun fillLink(uri: String, nid: Int) = uri.replace("{bbcOne}", bbcOne(nid))
 }
