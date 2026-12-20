@@ -91,11 +91,14 @@ class DiagnosticsActivity : Activity() {
             }
         }
 
-        // NOW channels: the link the guide uses (A), and the same on NOW's other web address (B).
+        // NOW: the link the guide uses (A), and the same with the data encoded (B).
         val nowPkg = apps.providerPackages["now"]
-        for ((name, sid) in listOf("Sky Sports News" to "4049", "Sky Sports Main Event" to "4002", "Sky Atlantic" to "4053")) {
-            for ((letter, host) in listOf("A" to "tv.clients.nowtv.com", "B" to "tv.client.ott.sky.com")) {
-                val uri = "https://$host/watch/playback/live/$sid"
+        for ((name, sid) in listOf("Sky Sports News" to "4049", "Sky Atlantic" to "4053")) {
+            val data = "{\"serviceKey\":\"$sid\",\"type\":\"LINEAR_CHANNEL\",\"action\":\"PLAY\"}"
+            for ((letter, uri) in listOf(
+                "A" to "https://www.nowtv.com/deeplink?deeplinkData=$data",
+                "B" to "https://www.nowtv.com/deeplink?deeplinkData=" + android.net.Uri.encode(data),
+            )) {
                 val state = when {
                     nowPkg == null -> "app not found"
                     apps.linkIntent(nowPkg, uri) != null -> "accepted"
@@ -103,6 +106,27 @@ class DiagnosticsActivity : Activity() {
                 }
                 TvScreens.button(column, "NOW test $letter: $name  ($state)") { tryLink(apps, nowPkg, uri) }
             }
+        }
+
+        // Channel 5: possible live links, to find the one the 5 app understands.
+        TvScreens.heading(column, "Channel 5 tests", 20f)
+        val my5Pkg = apps.providerPackages["my5"]
+        listOf(
+            "my5://channels/5",
+            "my5://live/5",
+            "my5://channel/5",
+            "https://www.my5.tv/channels/5",
+            "https://www.channel5.com/live/5",
+            "https://www.channel5.com/channel/5",
+            "https://www.channel5.com/channels/channel-5",
+            "https://www.channel5.com/watch-live/5",
+        ).forEachIndexed { i, uri ->
+            val state = when {
+                my5Pkg == null -> "app not found"
+                apps.linkIntent(my5Pkg, uri) != null -> "accepted"
+                else -> "not accepted"
+            }
+            TvScreens.button(column, "5 test ${i + 1}: $uri  ($state)") { tryLink(apps, my5Pkg, uri) }
         }
 
         TvScreens.heading(column, "TV channel database")

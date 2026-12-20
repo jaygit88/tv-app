@@ -37,7 +37,7 @@
       "label": "NOW",
       "packages": ["com.nowtv.player", "com.bskyb.nowtv.beta"],
       "labelPattern": "^NOW( TV)?$",
-      "liveLink": "https://tv.clients.nowtv.com/watch/playback/live/{sid}"
+      "liveLink": "https://www.nowtv.com/deeplink?deeplinkData={\"serviceKey\":\"{sid}\",\"type\":\"LINEAR_CHANNEL\",\"action\":\"PLAY\"}"
     },
     {
       "id": "hbomax",

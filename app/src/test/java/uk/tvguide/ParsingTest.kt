@@ -196,7 +196,7 @@ class LiveLinkTest {
     @Test
     fun nowAndChannel5Links() {
         val catalog = Catalog.parse(File("src/main/assets/catalog.json").readText())
-        assertEquals("https://tv.clients.nowtv.com/watch/playback/live/{sid}", catalog.provider("now")?.liveLink)
+        assertEquals("https://www.nowtv.com/deeplink?deeplinkData={\"serviceKey\":\"{sid}\",\"type\":\"LINEAR_CHANNEL\",\"action\":\"PLAY\"}", catalog.provider("now")?.liveLink)
         assertEquals("https://www.channel5.com/channels/5usa", catalog.targetsFor("5USA").first().uri)
         assertEquals("https://www.channel5.com/channels/5", catalog.targetsFor("Channel 5 HD").first().uri)
     }
