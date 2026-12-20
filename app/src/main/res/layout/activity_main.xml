@@ -49,6 +49,22 @@
                 android:fontFamily="sans-serif-medium" />
 
             <Button
+                android:id="@+id/searchButton"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/button_bg"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:stateListAnimator="@null"
+                android:text="Search"
+                android:textAllCaps="false"
+                android:textColor="@color/button_text"
+                android:textSize="10sp" />
+
+            <Button
                 android:id="@+id/settingsButton"
                 android:layout_width="wrap_content"
                 android:layout_height="24dp"

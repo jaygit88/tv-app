@@ -124,7 +124,7 @@ class TifChannels(private val context: Context) {
 class ChannelLauncher(
     private val context: Context,
     private val catalog: Catalog,
-    private val apps: AppFinder,
+    val apps: AppFinder,
     tif: List<TifChannels.Entry>,
     private val prefs: Prefs,
 ) {

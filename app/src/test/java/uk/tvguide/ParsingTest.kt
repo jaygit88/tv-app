@@ -125,3 +125,69 @@ class RegionsTest {
         assertTrue(Regions.fillLink(uri, 64392).endsWith("bbc_one_scotland"))
     }
 }
+
+class SearchTest {
+    @Test
+    fun bbcSearch() {
+        val body = """{"new_search":{"results":[
+          {"id":"b006m86d","type":"brand","title":"EastEnders","synopses":{"small":"Life in Walford."},
+           "images":{"standard":"https://ichef.bbci.co.uk/images/ic/{recipe}/p0abc.jpg"}},
+          {"id":"m0026ywm","type":"episode","title":"Doctor Who","subtitle":"Series 1: Rose","synopses":{"small":"A shop girl."}}
+        ]}}"""
+        val hits = OnDemandParsers.bbc(body)
+        assertEquals(2, hits.size)
+        assertEquals(null, hits[0].link)
+        assertEquals("b006m86d", hits[0].bbcBrandId)
+        assertEquals("https://ichef.bbci.co.uk/images/ic/640x360/p0abc.jpg", hits[0].imageUrl)
+        assertTrue(hits[1].link!!.endsWith("deeplink=tv/playback/urn:bbc:iplayer:episode:m0026ywm"))
+        assertEquals("Series 1: Rose · A shop girl.", hits[1].synopsis)
+        assertEquals(
+            "m001",
+            OnDemandParsers.bbcFirstEpisode("""{"programme_episodes":{"elements":[{"id":"m001","type":"episode"}]}}"""),
+        )
+    }
+
+    @Test
+    fun itvSearch() {
+        val body = """{"results":[
+          {"entityType":"programme","data":{"programmeTitle":"Love Island","totalAvailableEpisodes":40,"tier":["FREE"],
+            "synopsis":"Singles in a villa.","legacyId":{"apiEncoded":"2_7438"},
+            "latestAvailableEpisode":{"imageHref":"https://img.itv.com/{width}x{height}/{image_format}?q={quality}&blur={blur}&x={unknown}"}}},
+          {"entityType":"film","data":{"filmTitle":"Paddington: The Movie","tier":["PAID"],"legacyId":{"apiEncoded":"10_1234_0001"}}},
+          {"entityType":"simulcast","data":{"title":"ITV1"}}
+        ]}"""
+        val hits = OnDemandParsers.itv(body)
+        assertEquals(2, hits.size)
+        assertEquals("https://www.itv.com/watch/love-island/2a7438", hits[0].link)
+        assertEquals("Series · 40 episodes", hits[0].kind)
+        assertEquals("https://img.itv.com/640x360/jpg?q=80&blur=0&x=", hits[0].imageUrl)
+        assertEquals("https://www.itv.com/watch/paddington-the-movie/10a1234", hits[1].link)
+        assertTrue(hits[1].paid)
+        assertTrue(OnDemandParsers.itv("").isEmpty())
+    }
+
+    @Test
+    fun channel4Search() {
+        val body = """{"results":[{"brand":{"title":"Taskmaster","websafeTitle":"taskmaster","description":"Comedians.",
+            "thumbnailUrl":"https://img.c4.com/x.jpg?w=100","label":"Comedy"}}]}"""
+        val hits = OnDemandParsers.channel4(body)
+        assertEquals("https://www.channel4.com/programmes/taskmaster", hits.single().link)
+        assertEquals("https://img.c4.com/x.jpg", hits.single().imageUrl)
+        assertTrue(OnDemandParsers.channel4("""{"results":{"summary":"No items found"}}""").isEmpty())
+    }
+
+    @Test
+    fun listingSearch() {
+        val now = 1_000_000_000L
+        fun p(t: String, s: Long, e: Long, url: String? = null) = Programme(t, null, now + s, now + e, watchUrl = url)
+        val ch = GuideChannel("bbcone", "BBC One", listOf(
+            p("Doctor Who", -7_200_000, -3_600_000, "https://x/1"),
+            p("Doctor Who", -3_600_000, -1_800_000),
+            p("The News", -1_800_000, 1_800_000),
+            p("Doctor Who: Unleashed", 1_800_000, 3_600_000),
+        ), emptyList())
+        assertEquals(listOf(now + 1_800_000), ListingSearch.upcoming(listOf(ch), "doctor who", now).map { it.programme.start })
+        assertEquals(1, ListingSearch.catchUp(listOf(ch), "Doctor  WHO", now).size)
+        assertTrue(ListingSearch.upcoming(listOf(ch), " ", now).isEmpty())
+    }
+}

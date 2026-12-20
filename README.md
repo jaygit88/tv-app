@@ -74,7 +74,20 @@ Setup this needs, once, in the repository's **Settings → Secrets and variables
 | Left past now | Scroll back through today's earlier programmes (greyed out if not on catch-up) |
 | Channel up/down | Page through channels |
 | Fast-forward / rewind | Jump 2 hours |
-| Up from the top row | Settings |
+| Up from the top row | Search and Settings |
+| Search button | Search |
+
+## Search
+
+Press **Search** at the top of the guide (or the remote's search button) and type a programme or
+film. Results show:
+
+- **On TV**: when it's on in the next couple of days, and on which channel. Choose one to watch
+  it live or jump to it in the guide.
+- **On catch-up**: earlier showings today that can still be watched.
+- **On demand in iPlayer, ITVX and Channel 4**: from each service's own website search. Choose
+  one to open it in that app. These searches aren't official APIs, so a service can stop
+  answering if its website changes; the screen says when one couldn't be searched.
 
 ## Favourites, catch-up and the home screen row
 

@@ -51,6 +51,7 @@ class CachedHttp(private val dir: File) {
         conn.setRequestProperty("Accept", "application/json")
         headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
         try {
+            if (conn.responseCode == 204) return "" // "No content", e.g. a search with no results
             if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode} from ${URL(url).host}")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {

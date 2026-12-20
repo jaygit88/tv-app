@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var clock: TextView
     private lateinit var dayLabel: TextView
     private lateinit var settingsButton: Button
+    private lateinit var searchButton: Button
     private lateinit var infoChannel: TextView
     private lateinit var infoTitle: TextView
     private lateinit var infoTime: TextView
@@ -73,6 +74,7 @@ class MainActivity : Activity() {
         clock = findViewById(R.id.clock)
         dayLabel = findViewById(R.id.dayLabel)
         settingsButton = findViewById(R.id.settingsButton)
+        searchButton = findViewById(R.id.searchButton)
         infoChannel = findViewById(R.id.infoChannel)
         infoTitle = findViewById(R.id.infoTitle)
         infoTime = findViewById(R.id.infoTime)
@@ -94,13 +96,16 @@ class MainActivity : Activity() {
         guideList.setItemViewCacheSize(4)
 
         settingsButton.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
-        settingsButton.setOnKeyListener { _, code, ev ->
+        searchButton.setOnClickListener { openSearch() }
+        val downToGuide = View.OnKeyListener { _, code, ev ->
             if (ev.action == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_DOWN && channels.isNotEmpty()) {
                 val first = (guideList.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
                 focusCell(max(first, 0), focusTime)
                 true
             } else false
         }
+        settingsButton.setOnKeyListener(downToGuide)
+        searchButton.setOnKeyListener(downToGuide)
 
         focusTime = System.currentTimeMillis()
         winStart = Times.floorHalfHour(focusTime)
@@ -133,6 +138,36 @@ class MainActivity : Activity() {
         onCellClick(row, null)
     }
 
+    private fun openSearch() {
+        hideOptions()
+        @Suppress("DEPRECATION")
+        startActivityForResult(Intent(this, SearchActivity::class.java), REQ_SEARCH)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_SEARCH) {
+            openSearch()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    /** "Show in guide" from search: jump to that programme. */
+    @Deprecated("Activity result API isn't used in this plain-Activity app")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQ_SEARCH || resultCode != RESULT_OK || data == null) return
+        val key = data.getStringExtra(SearchActivity.RESULT_CHANNEL) ?: return
+        val time = data.getLongExtra(SearchActivity.RESULT_TIME, 0L)
+        focusKey = key
+        focusTime = time
+        winStart = Times.floorHalfHour(time)
+        channels.indexOfFirst { it.key == key }.takeIf { it >= 0 }?.let { focusRow = it }
+        if (channels.isNotEmpty()) {
+            render()
+            focusCell(focusRow, focusTime)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         tick()
@@ -162,6 +197,8 @@ class MainActivity : Activity() {
             try {
                 val (built, l) = loader.load(force)
                 launcher = l
+                GuideCache.channels = built
+                GuideCache.launcher = l
                 setChannels(built)
                 watchPending()
                 updateHomeRow(built)
@@ -213,7 +250,7 @@ class MainActivity : Activity() {
         focusRow = list.indexOfFirst { it.key == focusKey }.takeIf { it >= 0 } ?: min(focusRow, list.size - 1)
         guideList.doOnLayout {
             render()
-            if (hadFocus || !settingsButton.hasFocus()) focusCell(focusRow, focusTime)
+            if (hadFocus || !(settingsButton.hasFocus() || searchButton.hasFocus())) focusCell(focusRow, focusTime)
         }
     }
 
@@ -452,6 +489,7 @@ class MainActivity : Activity() {
 
         guideList.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         settingsButton.isFocusable = false
+        searchButton.isFocusable = false
         optionsScrim.visibility = View.VISIBLE
         optionsPanel.translationX = 320 * d
         optionsPanel.animate().translationX(0f).setDuration(180).start()
@@ -463,6 +501,7 @@ class MainActivity : Activity() {
         optionsScrim.visibility = View.GONE
         guideList.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         settingsButton.isFocusable = true
+        searchButton.isFocusable = true
         focusCell(focusRow, focusTime)
     }
 
@@ -519,7 +558,7 @@ class MainActivity : Activity() {
                 if (moved) render()
                 focusCell(row, focusTime)
             }
-            KeyEvent.KEYCODE_DPAD_UP -> if (row == 0) settingsButton.requestFocus() else focusCell(row - 1, focusTime)
+            KeyEvent.KEYCODE_DPAD_UP -> if (row == 0) searchButton.requestFocus() else focusCell(row - 1, focusTime)
             KeyEvent.KEYCODE_DPAD_DOWN -> if (row < channels.size - 1) focusCell(row + 1, focusTime)
             KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> focusCell(max(0, row - PAGE), focusTime)
             KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> focusCell(min(channels.size - 1, row + PAGE), focusTime)
@@ -543,6 +582,7 @@ class MainActivity : Activity() {
     companion object {
         const val EXTRA_WATCH = "uk.tvguide.extra.WATCH"
         private const val REQ_TV_LISTINGS = 1
+        private const val REQ_SEARCH = 2
         private const val WINDOW = 2 * Times.HOUR
         /** Don't leave the next programme as a thin sliver at the edge. */
         private const val SLIVER = 10 * Times.MINUTE
