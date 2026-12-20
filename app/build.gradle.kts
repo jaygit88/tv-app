@@ -11,15 +11,43 @@ android {
         applicationId = "uk.tvguide"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // Every GitHub build gets a higher number, so the app can tell when an update is newer.
+        val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionCode = build
+        versionName = "1.0.$build"
+
+        // Where the app looks for updates (GitHub releases of this repository).
+        buildConfigField("String", "UPDATE_REPO", "\"jaygit88/tv-app\"")
+        // Optional read-only token, only needed while the repository is private.
+        buildConfigField("String", "UPDATE_TOKEN", "\"${System.getenv("UPDATE_TOKEN") ?: ""}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // The same key must sign every version, or Android refuses to install updates over the
+    // old app. The key file is in the repository, locked with a password kept as a secret.
+    val signingPassword = System.getenv("SIGNING_PASSWORD")
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("signing/release.p12")
+            storeType = "pkcs12"
+            storePassword = signingPassword
+            keyAlias = "tvguide"
+            keyPassword = signingPassword
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the APK can be sideloaded without setting up a keystore.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (signingPassword.isNullOrEmpty()) {
+                logger.warn("SIGNING_PASSWORD not set: release APK signed with the debug key and can't update an installed copy")
+                signingConfigs.getByName("debug")
+            } else {
+                signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

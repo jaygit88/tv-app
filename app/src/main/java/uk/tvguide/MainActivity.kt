@@ -101,6 +101,7 @@ class MainActivity : Activity() {
         super.onResume()
         tick()
         reload(force = prefs.forceRefresh)
+        Updates.checkAndOffer(this, scope, quiet = true)
     }
 
     override fun onPause() {

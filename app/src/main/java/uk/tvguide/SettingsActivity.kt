@@ -6,11 +6,19 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.Toast
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 
 class SettingsActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var catalog: Catalog
     private lateinit var column: LinearLayout
+    private val scope = MainScope()
+
+    override fun onDestroy() {
+        super.onDestroy()
+        scope.cancel()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +50,9 @@ class SettingsActivity : Activity() {
             },
             TvScreens.button(column, "Check my apps and test channel links") {
                 startActivity(Intent(this, DiagnosticsActivity::class.java))
+            },
+            TvScreens.button(column, "Check for updates (you have ${BuildConfig.VERSION_NAME})") {
+                Updates.checkAndOffer(this, scope, quiet = false)
             },
         )
         TvScreens.note(

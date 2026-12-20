@@ -40,6 +40,25 @@ app: BBC iPlayer, ITVX, Channel 4 or Freely.
      options, then `adb connect <streamer-ip>` and `adb install app-release.apk`.
 4. Open **TV Guide** from the Apps row. Tip: put it in your favourites row.
 
+## Updates
+
+Every push to `main` builds a new version and publishes it as a GitHub release. The app checks
+for a newer release when it opens (at most every 12 hours), and from Settings → **Check for
+updates**. Choose **Install** and Android asks you to confirm; your settings are kept.
+
+The first time, Android asks you to allow TV Guide to install apps (Settings → Apps →
+Security & restrictions → Unknown sources → TV Guide).
+
+Setup this needs, once, in the repository's **Settings → Secrets and variables → Actions**:
+
+- `SIGNING_PASSWORD`: the password of `signing/release.p12`, the key every version is signed
+  with. Android only installs an update signed with the same key as the installed app, so keep
+  this password safe: if it's lost, the next install needs an uninstall first.
+- While the repository is **private**, the app can't see its releases without a token: create a
+  [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this
+  repository only, with **Contents: Read-only**, and save it as `UPDATE_TOKEN`. It's built into
+  the APK. Not needed if the repository is public.
+
 ## Remote control
 
 | Button | Action |
