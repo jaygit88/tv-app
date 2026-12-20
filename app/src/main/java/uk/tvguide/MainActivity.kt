@@ -61,8 +61,6 @@ class MainActivity : Activity() {
     private var focusTime = 0L
     private var focusRow = 0
     private var focusKey: String? = null
-    /** A channel to start as soon as the guide has loaded (from the home-screen row). */
-    private var pendingWatch: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,7 +86,7 @@ class MainActivity : Activity() {
 
         prefs = Prefs(this)
         loader = GuideLoader(this)
-        pendingWatch = intent.getStringExtra(EXTRA_WATCH)
+        HomeRow.cleanUp(this)
 
         guideList.layoutManager = LinearLayoutManager(this)
         guideList.adapter = adapter
@@ -116,26 +114,6 @@ class MainActivity : Activity() {
             prefs.askedForTvListings = true
             requestPermissions(arrayOf(TifChannels.PERMISSION), REQ_TV_LISTINGS)
         }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        intent.getStringExtra(EXTRA_WATCH)?.let { key ->
-            pendingWatch = key
-            if (channels.isNotEmpty()) watchPending()
-        }
-    }
-
-    /** Starts the channel picked on the home-screen row. */
-    private fun watchPending() {
-        val key = pendingWatch ?: return
-        pendingWatch = null
-        val row = channels.indexOfFirst { it.key == key }
-        if (row < 0) return
-        focusKey = key
-        focusRow = row
-        onCellClick(row, null)
     }
 
     private fun openSearch() {
@@ -200,21 +178,11 @@ class MainActivity : Activity() {
                 GuideCache.channels = built
                 GuideCache.launcher = l
                 setChannels(built)
-                watchPending()
-                updateHomeRow(built)
             } catch (e: GuideRepository.NoListings) {
                 if (channels.isEmpty()) {
                     showStatus("Couldn't download the TV listings from Freeview.\nCheck the internet connection, then open the guide again.\n\n(${e.cause?.message})")
                 }
             }
-        }
-    }
-
-    private fun updateHomeRow(list: List<GuideChannel>) {
-        val app = applicationContext
-        scope.launch(Dispatchers.IO) {
-            HomeRow.update(app, list)
-            if (prefs.homeRow) HomeRow.schedule(app)
         }
     }
 
@@ -580,7 +548,6 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        const val EXTRA_WATCH = "uk.tvguide.extra.WATCH"
         private const val REQ_TV_LISTINGS = 1
         private const val REQ_SEARCH = 2
         private const val WINDOW = 2 * Times.HOUR

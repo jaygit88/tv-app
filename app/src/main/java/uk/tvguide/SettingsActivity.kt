@@ -41,14 +41,8 @@ class SettingsActivity : Activity() {
             },
             TvScreens.button(column, "Subscriptions (NOW, HBO Max): ${nowSummary()}") { chooseNowGroups() },
             TvScreens.button(column, "Open channels in: ${providerName(prefs.alwaysProvider)}") { chooseProvider() },
-            TvScreens.button(column, "Home screen \"On now\" row: ${onOff(prefs.homeRow)}") {
-                prefs.homeRow = !prefs.homeRow
-                if (!prefs.homeRow) HomeRow.remove(this)
-                else Toast.makeText(this, "The row will appear after the guide next loads", Toast.LENGTH_SHORT).show()
-                build(5)
-            },
             TvScreens.button(column, "Show hidden channels again (${prefs.hiddenChannels.size} hidden)") {
-                prefs.unhideAll(); build(6)
+                prefs.unhideAll(); build(5)
             },
             TvScreens.button(column, "Download fresh listings now") {
                 prefs.forceRefresh = true

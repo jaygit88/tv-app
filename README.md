@@ -89,14 +89,13 @@ film. Results show:
   one to open it in that app. These searches aren't official APIs, so a service can stop
   answering if its website changes; the screen says when one couldn't be searched.
 
-## Favourites, catch-up and the home screen row
+## Favourites and catch-up
 
 - **Favourites** (★) sit at the top of the guide, in the order you set with *Move up in favourites*.
 - **Catch-up** uses the on-demand links Freeview publishes for each programme (mostly BBC, ITV
   and Channel 4). The hero shows *CATCH UP* when one is available.
-- **"On now" row**: the app adds a row to the TV's home screen showing what's on now on your
-  favourites (or the first channels). Google TV doesn't always show rows from other apps; if it
-  doesn't appear, look under *Customise channels* on the home screen. Turn it off in Settings.
+- There's no home screen row: Google TV doesn't show rows from other apps, so version 1.0.13's
+  "On now" row was removed again.
 
 ## Things still to check on a real device
 

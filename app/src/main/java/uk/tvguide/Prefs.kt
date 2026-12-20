@@ -51,15 +51,6 @@ class Prefs(context: Context) {
         if (i > 0) { list.removeAt(i); list.add(i - 1, key); favourites = list }
     }
 
-    /** Whether to keep an "On now" row on the TV's home screen. */
-    var homeRow: Boolean
-        get() = sp.getBoolean("home_row", true)
-        set(v) = sp.edit().putBoolean("home_row", v).apply()
-
-    var homeRowChannelId: Long
-        get() = sp.getLong("home_row_id", -1L)
-        set(v) = sp.edit().putLong("home_row_id", v).apply()
-
     val hiddenChannels: Set<String>
         get() = sp.getStringSet("hidden", emptySet())!!.toSet()
 
