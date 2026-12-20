@@ -88,3 +88,18 @@ class SkyTest {
         assertTrue(c.provider("hbomax") != null && c.provider("now") != null)
     }
 }
+
+class ManifestLinksTest {
+    @Test
+    fun readsActivitiesAndFiltersFromCompiledManifest() {
+        val bytes = javaClass.classLoader!!.getResource("sample_manifest.bin").readBytes()
+        // Our own manifest has no link filters, but parsing must get through it cleanly.
+        assertEquals(emptyList<LinkFilter>(), ManifestLinks.parse(bytes))
+    }
+
+    @Test
+    fun describesFilters() {
+        val f = LinkFilter("A", listOf("android.intent.action.VIEW"), listOf("https"), listOf("www.bbc.co.uk"), listOf("/iplayer*"))
+        assertEquals("https://www.bbc.co.uk/iplayer*", f.describe())
+    }
+}

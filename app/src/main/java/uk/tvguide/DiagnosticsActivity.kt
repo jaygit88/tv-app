@@ -44,6 +44,31 @@ class DiagnosticsActivity : Activity() {
             TvScreens.note(column, "${p.label}: " + (pkg?.let { "found ($it)" } ?: "not found"))
         }
 
+        TvScreens.heading(column, "Links each app accepts")
+        TvScreens.note(
+            column,
+            "Read from each app's own list of the links it will open. Take a photo of this " +
+                "section to work out how to open channels directly.",
+        )
+        for (p in catalog.providers) {
+            val pkg = apps.providerPackages[p.id] ?: continue
+            val filters = withContext(Dispatchers.IO) {
+                try {
+                    ManifestLinks.forPackage(this@DiagnosticsActivity, pkg)
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            val text = when {
+                filters == null -> "couldn't read"
+                filters.isEmpty() -> "none (only opens from its icon)"
+                else -> filters.take(30).joinToString("\n") {
+                    "• ${it.describe()}  [${it.activity.substringAfterLast('.')}]"
+                }
+            }
+            TvScreens.note(column, "${p.label} ($pkg):\n$text")
+        }
+
         TvScreens.heading(column, "Live channel links")
         TvScreens.note(
             column,
