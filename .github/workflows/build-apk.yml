@@ -20,6 +20,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Keeps downloaded build tools between runs, so Maven Central isn't asked every time.
+          cache: gradle
       - name: Test and build
         run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
       - uses: actions/upload-artifact@v4

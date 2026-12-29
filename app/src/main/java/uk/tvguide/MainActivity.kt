@@ -59,6 +59,9 @@ class MainActivity : Activity() {
     private var channels: List<GuideChannel> = emptyList()
     private var winStart = 0L
     private var focusTime = 0L
+    /** The window start the guide set itself (not scrolled by you), so it can keep up with the clock. */
+    private var autoStart = 0L
+    private var pausedAt = 0L
     private var focusRow = 0
     private var focusKey: String? = null
 
@@ -105,8 +108,7 @@ class MainActivity : Activity() {
         settingsButton.setOnKeyListener(downToGuide)
         searchButton.setOnKeyListener(downToGuide)
 
-        focusTime = System.currentTimeMillis()
-        winStart = Times.floorHalfHour(focusTime)
+        jumpToNow()
 
         if (!prefs.askedForTvListings &&
             checkSelfPermission(TifChannels.PERMISSION) != PackageManager.PERMISSION_GRANTED
@@ -146,8 +148,25 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Puts the guide back on what's on now. */
+    private fun jumpToNow() {
+        val now = System.currentTimeMillis()
+        focusTime = now
+        winStart = Times.floorHalfHour(now)
+        autoStart = winStart
+    }
+
     override fun onResume() {
         super.onResume()
+        // Back after a while: start from what's on now, not where the guide was left.
+        if (pausedAt != 0L && System.currentTimeMillis() - pausedAt > IDLE_RESET) {
+            jumpToNow()
+            if (channels.isNotEmpty()) {
+                render()
+                focusCell(focusRow, focusTime)
+            }
+        }
+        pausedAt = 0L
         tick()
         reload(force = prefs.forceRefresh)
         Updates.checkAndOffer(this, scope, quiet = true)
@@ -155,6 +174,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        pausedAt = System.currentTimeMillis()
         ticker.removeCallbacksAndMessages(null)
     }
 
@@ -270,7 +290,22 @@ class MainActivity : Activity() {
     }
 
     private fun tick() {
-        clock.text = Times.hm(System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        clock.text = Times.hm(now)
+        // Every few minutes, redraw so the "on now" tiles and progress bars keep up. If you
+        // haven't scrolled the guide, it also moves along with the clock.
+        if (channels.isNotEmpty() && optionsScrim.visibility != View.VISIBLE && now - adapter.now > REDRAW) {
+            val following = winStart == autoStart
+            if (following && Times.floorHalfHour(now) != winStart) {
+                val wasNow = focusTime <= now
+                winStart = Times.floorHalfHour(now)
+                autoStart = winStart
+                if (wasNow) focusTime = now
+            }
+            val hadFocus = guideList.hasFocus()
+            render()
+            if (hadFocus) focusCell(focusRow, focusTime)
+        }
         updateNowLine()
         ticker.removeCallbacksAndMessages(null)
         ticker.postDelayed({ tick() }, 20_000)
@@ -554,6 +589,9 @@ class MainActivity : Activity() {
         /** Don't leave the next programme as a thin sliver at the edge. */
         private const val SLIVER = 10 * Times.MINUTE
         private const val PAGE = 8
+        /** Away from the guide this long, it reopens on what's on now. */
+        private const val IDLE_RESET = 5 * Times.MINUTE
+        private const val REDRAW = 3 * Times.MINUTE
         private val GUIDE_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN,
